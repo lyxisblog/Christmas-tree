@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%E2%9D%84%3C/text%3E%3C/svg%3E" />
     <title>Winter Reverie · 星河里的圣诞梦</title>
     <style>
@@ -24,7 +24,7 @@
         z-index: 1;
       }
 
-      #canvas-container canvas { display: block; touch-action: none; cursor: grab; }
+      #canvas-container canvas { display: block; width:100%!important; height:100%!important; touch-action: none; cursor: grab; }
       #canvas-container canvas.dragging { cursor: grabbing; }
       #interaction-help {
         position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
@@ -628,6 +628,30 @@
       #top-right-controls button:active {transform:scale(.95);}
       @media (max-width:700px) {#top-right-controls {gap:6px;} #top-right-controls button {padding:9px 10px!important;font-size:11px;}}
       #left-sidebar #interaction-help {position:static;display:block;width:auto;max-width:none;margin:14px 0 0;padding:12px;transform:none;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff06;text-align:left;font-size:11px;line-height:1.8;letter-spacing:0;}
+      .galaxy-controls {margin-top:16px;padding-top:12px;border-top:1px solid #ffffff20;}
+      #title-container {z-index:5;}
+      #ui-layer {z-index:40;}
+      .galaxy-controls h3 {margin:0 0 8px;font-size:12px;font-weight:600;color:#dceaf3;}
+      #left-sidebar .control-row label {display:block;}
+      #left-sidebar input[type=range] {min-height:32px;touch-action:pan-y;}
+      #left-sidebar input[type=range]::-webkit-slider-thumb {width:18px;height:18px;margin-top:-8px;}
+      #left-sidebar input[type=range]::-moz-range-thumb {width:18px;height:18px;border-radius:50%;background:#d4af37;border:1px solid #000;}
+      #left-sidebar .input-glass {height:auto;min-height:36px;}
+      #left-sidebar {overscroll-behavior:contain;scroll-padding:16px;-webkit-overflow-scrolling:touch;}
+      #top-right-controls {max-width:calc(100vw - 40px);flex-wrap:wrap;}
+      @media (max-width:700px), (max-height:500px) and (pointer:coarse) {
+        #top-right-controls {left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top,0px) + 10px);max-width:none;gap:6px;flex-wrap:wrap;}
+        #top-right-controls button {min-width:0;min-height:44px;padding:8px 10px!important;font-size:11px;white-space:normal;line-height:1.3;flex:0 1 auto;}
+        #left-sidebar {left:max(10px,env(safe-area-inset-left))!important;top:calc(env(safe-area-inset-top,0px) + var(--mobile-controls-height,44px) + 22px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;width:min(350px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 20px))!important;max-height:none!important;border-radius:20px;}
+        #left-sidebar.panel-hidden {transform:translateX(calc(-100% - 40px))!important;}
+        #left-sidebar .elegant-btn,#left-sidebar .valley-row button {min-height:44px;}
+        .studio-header {padding:16px;}.studio-header h2 {font-size:20px;}
+        .studio-section {margin:8px;}.studio-section summary {padding:14px;min-height:20px;}
+        .studio-content {padding:0 12px 14px;}
+        #left-sidebar input[type=text],#left-sidebar select {font-size:16px;}
+        #left-sidebar .control-label {font-size:12px;}
+        body:has(#left-sidebar:not(.panel-hidden)) #webcam-wrapper {visibility:hidden;pointer-events:none;}
+      }
       @media (prefers-reduced-motion:reduce) {#left-sidebar,.studio-section summary:after,#top-right-controls button {transition:none!important;}}
       /* A self-contained opening renders before the Three.js module downloads. */
       body.opening-active #ui-layer,body.opening-active #title-container,body.opening-active #gesture-hint,body.opening-active #webcam-wrapper {visibility:hidden;pointer-events:none;}
@@ -1077,6 +1101,24 @@
                 let treeBlend = 1, elapsed = 0, lastInteraction = -10, batchesAtRest=false;
                 let galaxyPoints, spiralLights, spiralRibbon, skyBackdrop, groundHalo;
                 const dreamSettings={brightness:1.8,aurora:1.5};
+                // Multipliers preserve the accepted 3D field at their default value of one.
+                const galaxyDefaults=Object.freeze({range:1,randomness:1,tilt:.62,roll:.22,thickness:1,depth:1});
+                const galaxySettings={...galaxyDefaults};
+                const galaxyControlSpecs=[
+                  ['range','散开范围',.5,2,.05,'×'],
+                  ['randomness','随机偏移',0,2,.05,'×'],
+                  ['tilt','轨道倾斜',-1.57,1.57,.01,'°'],
+                  ['roll','侧向倾斜',-.78,.78,.01,'°'],
+                  ['thickness','上下厚度',0,2,.05,'×'],
+                  ['depth','前后穿行深度',.25,2,.05,'×']
+                ];
+                function galaxyControlValue(key,value){return key==='tilt'||key==='roll'?`${Math.round(THREE.MathUtils.radToDeg(value))}°`:`${Number(value).toFixed(2)}×`;}
+                function syncGalaxyUniforms(){
+                  if(!galaxyPoints)return;
+                  const u=galaxyPoints.material.uniforms;
+                  u.uRandomness.value=galaxySettings.randomness;u.uTilt.value=galaxySettings.tilt;u.uRoll.value=galaxySettings.roll;
+                  u.uThickness.value=galaxySettings.thickness;u.uDepthScale.value=galaxySettings.depth;
+                }
                 const valleyState={period:'night',weather:'snow',day:0,dusk:0,snow:1,wind:1,immersive:false,view:'tree',pointerX:0,pointerY:0,parallax:true,autoRotate:true};
                 const shotTarget=new THREE.Vector3(0,1,0),shotPosition=new THREE.Vector3(0,3,52);
                 let cinematicActive=true;
@@ -1259,6 +1301,20 @@
                   tree.append(interaction.querySelector('button[onclick="triggerPhotoGrab()"]'));
                   for(const id of ['slider-tree','slider-dust','slider-dream'])move(id,tree);
                   const apply=custom.querySelector('button[onclick="applyParticleSettings()"]');apply.textContent='应用树与星尘密度';tree.append(apply);
+                  const galaxyControls=document.createElement('div');galaxyControls.className='galaxy-controls';galaxyControls.innerHTML='<h3>星河 · 三维空间</h3>';
+                  for(const [key,title,min,max,step] of galaxyControlSpecs){
+                    const row=document.createElement('div');row.className='control-row';
+                    const label=document.createElement('label');label.className='control-label';label.htmlFor='slider-galaxy-'+key;label.textContent=title;
+                    const input=document.createElement('input');input.type='range';input.id=label.htmlFor;input.min=min;input.max=max;input.step=step;input.value=galaxySettings[key];
+                    input.addEventListener('input',()=>{galaxySettings[key]=Number(input.value);syncGalaxyUniforms();});
+                    row.append(label,input);galaxyControls.append(row);
+                  }
+                  const resetGalaxy=document.createElement('button');resetGalaxy.type='button';resetGalaxy.className='elegant-btn';resetGalaxy.id='reset-galaxy-settings';resetGalaxy.textContent='恢复当前默认空间参数';
+                  resetGalaxy.addEventListener('click',()=>{
+                    Object.assign(galaxySettings,galaxyDefaults);
+                    for(const [key] of galaxyControlSpecs){const input=document.getElementById('slider-galaxy-'+key);input.value=galaxySettings[key];input.dispatchEvent(new Event('input',{bubbles:true}));}
+                  });
+                  galaxyControls.append(resetGalaxy);galaxyControls.insertAdjacentHTML('beforeend','<p class="studio-note">实时生效，无需应用密度。随机偏移控制四臂轨道的松散程度；前后穿行深度控制星辰绕到树前与树后的距离。默认值保留当前效果，较大范围可能超出手机画面。</p>');tree.append(galaxyControls);
                   const rotation=interaction.querySelector('input[type="range"]');rotation.id='slider-rotation';rotation.closest('.control-row').querySelector('.control-label').textContent='手动旋转灵敏度';tree.append(rotation.closest('.control-row'));
                   tree.insertAdjacentHTML('beforeend','<label class="control-label"><input type="checkbox" id="tree-auto-rotate" checked onchange="setTreeAutoRotate(this.checked)"> 树身自动慢转</label>');
                   const pad=interaction.querySelector('.direction-pad');pad.querySelectorAll('.dir-btn').forEach(b=>{const handler=b.getAttribute('onmousedown');if(handler){b.removeAttribute('onmousedown');b.removeAttribute('onmouseup');b.removeAttribute('onmouseleave');b.setAttribute('onpointerdown',handler+';this.setPointerCapture(event.pointerId)');b.setAttribute('onpointerup','stopRotate()');b.setAttribute('onpointercancel','stopRotate()');b.setAttribute('onlostpointercapture','stopRotate()');}b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label',b.textContent==='●'?'树身回正':b.textContent);});tree.append(pad);
@@ -1279,8 +1335,12 @@
                   document.getElementById('valley-wind').value=valleyState.wind;document.getElementById('camera-parallax').checked=valleyState.parallax;
                   sidebar.querySelectorAll('input[type="range"]').forEach(input=>{
                     const label=input.closest('.control-row')?.querySelector('.control-label');
-                    if(label){const output=document.createElement('output');output.htmlFor=input.id;output.style.cssText='float:right;color:#e2f0f6;font-variant-numeric:tabular-nums';output.value=input.value;label.append(output);input.addEventListener('input',()=>output.value=input.value);}
+                    if(label){const output=document.createElement('output');output.htmlFor=input.id;output.style.cssText='float:right;color:#e2f0f6;font-variant-numeric:tabular-nums';const key=input.id.startsWith('slider-galaxy-')?input.id.slice(14):null;const update=()=>output.value=key?galaxyControlValue(key,input.value):input.value;update();label.append(output);input.addEventListener('input',update);}
                   });
+                  const topControls=document.getElementById('top-right-controls');
+                  const measureControls=()=>document.documentElement.style.setProperty('--mobile-controls-height',Math.ceil(topControls.getBoundingClientRect().height)+'px');
+                  if(window.ResizeObserver)new ResizeObserver(measureControls).observe(topControls);
+                  window.addEventListener('resize',measureControls,{passive:true});measureControls();
                   sidebar.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen'){initialPanel.hover=true;clearTimeout(initialPanel.timer);}});
                   sidebar.addEventListener('pointerleave',()=>{initialPanel.hover=false;scheduleInitialPanelHide();});
                   sidebar.addEventListener('pointerdown',()=>{initialPanel.press=true;clearTimeout(initialPanel.timer);});
@@ -1997,7 +2057,10 @@
                     const u=galaxyPoints.material.uniforms;
                     const depth=valleyState.view==='tree'?camera.position.z:camera.position.distanceTo(new THREE.Vector3(treeOffset,1,0));
                     const halfH=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
-                    u.uHalfView.value.set(halfH*camera.aspect,halfH);u.uDepth.value=depth;
+                    // A world-space volume, never an aspect-stretched camera-facing sheet.
+                    // Keep enough depth on phones without filling the entire viewport with glints.
+                    u.uRadius.value=THREE.MathUtils.clamp(halfH*Math.min(camera.aspect,1.35)*1.1,21.25,36.25)*galaxySettings.range;
+                    syncGalaxyUniforms();
                     u.uDream.value=dream;u.uTime.value=elapsed;u.uOrbit.value=dreamOrbitTime;
                     u.uLeaf.value=foliageUniform.value;u.uBurst.value=motion.returning?0:1;
                     u.uReturn.value=returnUniform.value;u.uReturning.value=returnFlag.value;
@@ -2428,24 +2491,36 @@
                     const p=a0.multiplyScalar(1-s-t).add(b0.multiplyScalar(s)).add(c0.multiplyScalar(t));
                     p.multiply(branch.s).applyQuaternion(branch.q).add(branch.p);positions.push(p.x,p.y,p.z);
                     const r=.08+Math.sqrt(Math.random())*.96;
-                    const a=(i%4)*Math.PI*.5+r*6.8+(Math.random()-.5)*.65;
-                    orbit.push(r,a,(Math.random()-.5)*16,i%5===0?1:0);ss.push(Math.random()*6.28);
+                    const a=(i%4)*Math.PI*.5+r*6.8,offset=Math.random()*2-1;
+                    orbit.push(r,a,Math.random()*2-1,offset);ss.push(Math.random()*6.28);
                     const sparkleSeed=ss[ss.length-1]*17.17,accent=sparkleSeed-Math.floor(sparkleSeed);
                     sz.push(accent>.91?.19+Math.random()*.17:.045+Math.pow(Math.random(),5)*.26);
                     cc.push(...(i%11<6?[1,.83,.55]:i%11<9?[.59,.84,1.]:[.91,.63,1.]));
                   }
                   const g=geometry(positions,ss,sz,cc);g.setAttribute('aOrbit',new THREE.Float32BufferAttribute(orbit,4));
-                  const u={...uniforms(),uDream:{value:0},uLeaf:{value:1},uReturn:returnUniform,uReturning:returnFlag,uLeafStart:returnLeafStart,uReturnFrom:{value:1},uBurst:{value:0},uOrbit:{value:0},uHalfView:{value:new THREE.Vector2()},uDepth:{value:52},uBrightness:{value:1}};
+                  const u={...uniforms(),uDream:{value:0},uLeaf:{value:1},uReturn:returnUniform,uReturning:returnFlag,uLeafStart:returnLeafStart,uReturnFrom:{value:1},uBurst:{value:0},uOrbit:{value:0},uRadius:{value:22},uBrightness:{value:1},uRandomness:{value:galaxySettings.randomness},uTilt:{value:galaxySettings.tilt},uRoll:{value:galaxySettings.roll},uThickness:{value:galaxySettings.thickness},uDepthScale:{value:galaxySettings.depth}};
                   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,fragmentShader:sparkleFragment,
                     vertexShader:`attribute float aSeed;attribute float aSize;attribute vec3 aColor;attribute vec4 aOrbit;
-                      uniform float uTime;uniform float uDream;uniform float uLeaf;uniform float uBurst;uniform float uOrbit;uniform float uProjection;uniform float uPixelRatio;uniform vec2 uHalfView;uniform float uDepth;uniform float uBrightness;
+                      uniform float uTime;uniform float uDream;uniform float uLeaf;uniform float uBurst;uniform float uOrbit;uniform float uProjection;uniform float uPixelRatio;uniform float uRadius;uniform float uBrightness;
+                      uniform float uRandomness;uniform float uTilt;uniform float uRoll;uniform float uThickness;uniform float uDepthScale;
                       uniform float uReturn;uniform float uReturning;uniform float uReturnFrom;uniform float uLeafStart;
                       varying vec3 vColor;varying float vAlpha;varying float vSeed;varying float vGlint;
                       ${twinkleShader}
-                      void main(){float a=aOrbit.y+uOrbit*(.095/(.35+aOrbit.x));float r=aOrbit.x;
+                      void main(){float a=aOrbit.y+aOrbit.w*.325*uRandomness+uOrbit*(.095/(.35+aOrbit.x));float r=aOrbit.x;
                       vec4 home=modelViewMatrix*vec4(position,1.);
-                      vec4 away=vec4(cos(a)*r*uHalfView.x*.94,sin(a)*r*uHalfView.y*.9,-uDepth+aOrbit.z,1.);
-                      away.y+=sin(a*2.+uTime*.15+aSeed)*.3;
+                      // Four spiral arms revolve through X/Z around the tree, with a thick,
+                      // warped vertical cross-section. Fixed tilt reveals depth even head-on.
+                      float thickness=uRadius*(.16+.22*r)*uThickness;
+                      vec3 orbitPosition=vec3(cos(a)*r*uRadius,
+                        aOrbit.z*thickness+sin(a*2.+r*4.)*uRadius*.09*uThickness,
+                        sin(a)*r*uRadius);
+                      float cy=cos(uTilt),sy=sin(uTilt);
+                      orbitPosition.yz=mat2(cy,sy,-sy,cy)*orbitPosition.yz;
+                      float cz=cos(uRoll),sz=sin(uRoll);
+                      orbitPosition.xy=mat2(cz,sz,-sz,cz)*orbitPosition.xy;
+                      orbitPosition.z*=uDepthScale;
+                      orbitPosition.y+=1.+sin(uTime*.15+aSeed)*.3;
+                      vec4 away=modelViewMatrix*vec4(orbitPosition,1.);
                       float travel=uDream;
                       float arrival=.76+.18*clamp((position.y+12.3)/28.,0.,1.);
                       float leaf=uLeaf;
@@ -2459,7 +2534,7 @@
                       vec4 p=mix(home,away,travel);
                       // Radial impulse overshoots briefly, then settles into the original four-arm galaxy.
                       float impulse=sin(travel*3.14159265)*(1.-travel)*.38*uBurst;
-                      p.xy+=(away.xy-home.xy)*impulse;gl_Position=projectionMatrix*p;
+                      p.xyz+=(away.xyz-home.xyz)*impulse;gl_Position=projectionMatrix*p;
                       float wave=sparkleWave(uTime,aSeed);vGlint=pow(wave,8.);float accent=step(.91,fract(aSeed*17.17));
                       gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+uDream*.3)*(1.+accent*vGlint*.35),1.,20.);
                       vColor=aColor;vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8);}`});
@@ -2691,7 +2766,7 @@
                     if(snowPoints)snowPoints.material.uniforms.uProjection.value=window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
                     const halfH=camera.position.z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
                     if(skyBackdrop){skyBackdrop.scale.set(180*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect,180*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)),1);skyBackdrop.material.uniforms.uAspect.value=camera.aspect;}
-                    if(galaxyPoints){galaxyPoints.material.uniforms.uHalfView.value.set(halfH*camera.aspect,halfH);galaxyPoints.material.uniforms.uDepth.value=camera.position.z;}
+                    if(galaxyPoints)galaxyPoints.material.uniforms.uRadius.value=THREE.MathUtils.clamp(halfH*Math.min(camera.aspect,1.35)*1.1,21.25,36.25)*galaxySettings.range;
                     for(const points of [dustPoints,spiralLights,galaxyPoints])if(points)points.material.uniforms.uProjection.value=window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
                   }
                   window.addEventListener('resize',resizeView);resizeView();

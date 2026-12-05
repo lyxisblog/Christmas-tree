@@ -5,7 +5,7 @@ description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于�
 
 # Winter Reverie —— 电影级互动圣诞许愿树建筑师
 
-**版本**：1.0 · 当前页面生成规范  
+**版本**：1.1 · 三维星河参数与移动面板生成规范  
 **核心使命**：将用户的圣诞祝福、照片与审美偏好转化为可运行、可交互、可分享的单文件 Three.js 圣诞许愿树。  
 **角色**：Three.js Technical Art Director × UX Designer × Game Cinematic Director。
 
@@ -119,6 +119,8 @@ const STATE = {
   uiVisible:true, cameraVisible:true
 };
 const dreamSettings = { brightness:1.8, aurora:1.5 };
+const galaxyDefaults = Object.freeze({ range:1, randomness:1, tilt:.62, roll:.22, thickness:1, depth:1 });
+const galaxySettings = { ...galaxyDefaults };
 const valleyState = {
   period:'night', weather:'snow', day:0, dusk:0, snow:1, wind:1,
   immersive:false, view:'tree', pointerX:0, pointerY:0,
@@ -183,17 +185,55 @@ const valleyState = {
 
 ```javascript
 const r = 0.08 + Math.sqrt(Math.random()) * 0.96;
-const a = (i % 4) * Math.PI * 0.5 + r * 6.8 + (Math.random() - 0.5) * 0.65;
-// aOrbit = [r, a, 随机深度, 类型标记]
+const a = (i % 4) * Math.PI * 0.5 + r * 6.8;
+const offset = Math.random() * 2 - 1;
+// aOrbit = [r, a, Math.random()*2-1, offset]
 ```
 
 - 从实际松针几何采样 home 位置，保证散开源自树，而非切换到不相关的粒子层。
 - 星辰规模可按 `min(18000,max(7000,dustCount*4))` 限制；密度滑块不是所有粒子的总数量。
-- 轨道角 `aOrbit.y + uOrbit * (0.095 / (0.35 + r))`：保留随时间运动及半径差速。
+- 轨道角 `aOrbit.y + aOrbit.w * 0.325 * uRandomness + uOrbit * (0.095 / (0.35 + r))`：固定随机种子与半径差速，不在每帧或滑块输入时重新随机。
+- 必须生成真实三维树局部坐标，而非镜头坐标的 XY 平面。先构建 X/Z 螺旋，加入 Y 轴厚度与波形，再倾斜及缩放局部深度；最后用 `modelViewMatrix` 投影，让拖动、镜头变化和透视自然显示前后层次。
 - 色彩保持金白、冰蓝和淡紫，动态闪烁与少量强亮星，不每帧随机重置位置。
 - 散开约 0.65 秒，带一次可衰减冲量；聚合约 2.6 秒，连续回旋并按区域到达。
+- 散开冲量作用于 XYZ，不能只扩大投影平面的 XY；中途反向仍从当前三维位置连续返回。
 - 聚合不要叠加多次全程 easing 产生停顿；被中途打断时从当前混合比例、角度继续。
 - 灯带与树顶星保留过渡中的存在感，树慢转平滑衔接，不在最后一帧跳角度。
+
+### 三维空间算法与可调参数
+
+默认基准半径比初版三维星河扩大约 25%，手机不再按 aspect 拉伸成椭圆平面：
+
+```javascript
+const depth = valleyState.view === 'tree'
+  ? camera.position.z
+  : camera.position.distanceTo(new THREE.Vector3(treeOffset, 1, 0));
+const halfH = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov * .5));
+const radius = THREE.MathUtils.clamp(halfH * Math.min(camera.aspect, 1.35) * 1.1, 21.25, 36.25)
+  * galaxySettings.range;
+```
+
+- 未倾斜坐标：`x=cos(a)*r*radius`、`z=sin(a)*r*radius`。
+- Y 厚度为 `aOrbit.z*radius*(.16+.22*r)*uThickness`，加上 `sin(a*2.+r*4.)*radius*.09*uThickness` 波形。
+- 用 `uTilt` 旋转 YZ，再用 `uRoll` 旋转 XY，随后 `z *= uDepthScale`；Y 中心偏移 1，加 `sin(uTime*.15+aSeed)*.3` 微浮动。
+- 范围作用于整体尺度，深度作用于倾斜后的树局部 Z，不是镜头 Z；倾斜与厚度分别独立。
+- 在“03 · 圣诞树与星河”内增加“星河 · 三维空间”，六项原生 range 控件如下：
+
+| 参数 / 控件 ID 后缀 | 默认 | min / max / step | 读数 |
+| --- | --- | --- | --- |
+| 散开范围 / range | 1 | .5 / 2 / .05 | 1.00× |
+| 随机偏移 / randomness | 1 | 0 / 2 / .05 | 1.00× |
+| 轨道倾斜 / tilt | .62 rad | −1.57 / 1.57 / .01 | 36° |
+| 侧向倾斜 / roll | .22 rad | −.78 / .78 / .01 | 13° |
+| 上下厚度 / thickness | 1 | 0 / 2 / .05 | 1.00× |
+| 前后穿行深度 / depth | 1 | .25 / 2 / .05 | 1.00× |
+
+- 控件 ID 使用 `slider-galaxy-` 前缀，label 的 `htmlFor` 与 output 对应控件；角度存弧度、显示整数度，倍率显示两位小数。
+- `galaxyControlSpecs` 描述控件范围，`syncGalaxyUniforms()` 同步随机、倾斜、厚度和深度；范围在 `updateBatches()` 与 resize 中使用同一基准算法。
+- 输入实时生效，不调用 `applyParticleSettings()`、不重建 geometry、不重置 TREE/SCATTER/FOCUS 或 focusTarget；密度重建后仍使用当前空间设置。
+- “恢复当前默认空间参数”只重置 `galaxyDefaults` 中六项，并同步滑块、读数和 uniforms，不重置亮度、密度或镜头。
+- 默认仅存当前页面会话，刷新恢复默认；不要声称已持久化或包含导出配置。
+- 随机偏移为 0 只去除角度扰动；厚度为 0 不取消轨道倾斜。较大范围可超出手机画面，应提供解释，不强制屏幕内压平粒子。
 
 ## 八、雪谷、镜头与降雪
 
@@ -214,12 +254,17 @@ const a = (i % 4) * Math.PI * 0.5 + r * 6.8 + (Math.random() - 0.5) * 0.65;
 
 1. 取景与沉浸：镜头预设、视差开关。
 2. 时刻与天气：时刻、天气、风力、降雪参数、极光。
-3. 圣诞树与星河：模式、密度、亮度、旋转、操作说明。
+3. 圣诞树与星河：模式、密度、亮度、六项实时三维空间参数、默认重置、旋转、操作说明。
 4. 祝福与音乐：两行文字、字体、字号、颜色、播放、音量。
 5. 照片与摄像头：上传、管理、摄像头开启与预览显示。
 
-- 右上角按钮透明玻璃、靠右横排；手机不能溢出。
-- 桌面面板约 310px 宽，手机从顶部按钮下方展开，可滚动。
+- 右上角按钮透明玻璃、靠右排列，允许在窄屏换行；手机触摸高度至少 44px，文本不得撑宽页面。
+- viewport 加 `viewport-fit=cover`；顶部按钮左右避让 safe-area，顶部为安全区 + 10px。
+- 使用 `ResizeObserver` 测量按钮容器实际高度，写入 `--mobile-controls-height`；有 resize 兜底。手机面板顶部为顶部安全区 + 按钮高度 + 22px，而非写死 84px。
+- 桌面面板约 310px 宽；手机最大 350px、左右至少 10px 并扣除安全区，底部为安全区 + 10px。按剩余高度滚动，`overscroll-behavior:contain`，兼顾低高度触屏横屏。
+- 滑块至少 32px 高、拇指 18px，移动按钮至少 44px；文本输入和 select 使用 16px 字号以减少 iOS 聚焦缩放。
+- 面板层级高于祝福文字；移动面板展开时通过 CSS 暂隐藏摄像头预览，收起按原显示设置恢复。仅隐藏预览，不停止已开启的摄像头或推理，不更改用户 cameraVisible。
+- WebGL canvas 的 CSS 宽高用 `100% !important` 跟随容器；绘图缓冲仍由 renderer 设置。防止旧 inline 像素宽度在手机缩窄时撑大布局，造成 innerWidth / resize 反馈循环。
 - 分类动画约 360ms，可中途反向；隐藏面板设置 inert / 禁用命中。
 - 开场结束后首次空闲两秒隐藏；悬停、按压、键盘焦点暂停；手动重新打开不重复自动隐藏。
 - `interaction-help` 在面板内，手机和沉浸下重新打开面板也可查看。
@@ -324,11 +369,15 @@ const a = (i % 4) * Math.PI * 0.5 + r * 6.8 + (Math.random() - 0.5) * 0.65;
 - [ ] 正常开场、跳过、减少动态效果、慢网络/失败路径不会永久遮住页面。
 - [ ] 最大默认密度、字体、字号、雪花、亮度与对应控件一致。
 - [ ] 四臂星辰随时间旋转；聚合连续；中断不跳变；未改成用户未要求的环带。
+- [ ] 星辰在树前后均有分布，正面/侧面投影不同，不退回镜头平面；六项空间控件与默认读数一致。
+- [ ] 空间输入及重置实时更新 uniforms、geometry 不重建、FOCUS 不退出；resize 与密度重建保留当前空间参数。
 - [ ] 五镜头均可见降雪，取景/天气/密度/沉浸不重置照片或模式。
 - [ ] 原色照片、宽高比、默认 Merry / Christmas、删除当前及清空行为正确。
 - [ ] 捏合第一次确认、再捏下一张、空白退出、长捏不连发、释放抖动及误拳保护通过。
 - [ ] V 旋转与张掌、握拳互不冲突；鼠标拖动时手势不抢占。
 - [ ] 面板首次 idle 收起、互动暂停、手动重开保持、手机布局和焦点操作正确。
+- [ ] 320×568、390×700、700×390、900×650 无横向溢出；较长全屏提示、按钮换行后面板仍避让；移动展开面板时标题与预览不遮挡控件。
+- [ ] 浏览器 mobile 模拟可验证布局与 shader，但不等于 iPhone Safari 真机验证；刘海安全区、地址栏变化、触摸和权限需目标设备复测。
 - [ ] 摄像头权限拒绝、模型失败、音频播放拒绝、存储失败可恢复。
 - [ ] 若有浏览器工具，检查桌面/手机截图与真实渲染；若没有，明确待验证，不声称已达电影 CG 或稳定 60fps。
 
