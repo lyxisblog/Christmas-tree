@@ -753,6 +753,7 @@
       #left-sidebar button[aria-pressed="true"],#left-sidebar .valley-row button[aria-pressed="true"] {background:#e7f1f5;color:#152733;border-color:#fff8;box-shadow:0 2px 8px #0002;}
       #left-sidebar button:hover {background:#ffffff25;} #left-sidebar button:focus-visible,#left-sidebar summary:focus-visible {outline:2px solid #a9dcff;outline-offset:2px;}
       #left-sidebar .control-row {margin:12px 0;} #left-sidebar .control-label,#left-sidebar .ui-title-sub {color:#b6cbd6;font-size:11px;text-align:left;} #left-sidebar input[type=range] {width:100%;accent-color:#b9ddee;} #left-sidebar .input-glass {background:#0002;border:1px solid #ffffff26;border-radius:10px;color:#e8f1f7;padding:8px;box-sizing:border-box;} #left-sidebar select option {background:#152734;}
+      .music-url-controls {margin:10px 0 14px;} .music-url-controls > label {display:block;margin-bottom:6px;} .music-url-entry {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;} #music-url {width:100%;min-width:0;font:11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;} #music-url-status {min-height:1.7em;margin:6px 0 0;} #music-url-status[data-state="error"] {color:#f0aaa0;}
       #left-sidebar .particle-scroll-container {max-height:none;overflow:visible;} #left-sidebar .direction-pad {margin:10px auto;width:130px;} #left-sidebar .dir-btn {display:grid;place-items:center;padding:0;}
       #left-sidebar .valley-row {gap:5px;} #left-sidebar .valley-label {display:block;width:100%;margin:10px 0 3px;} #left-sidebar .valley-row input {width:100%;} #valley-status {display:block!important;margin:10px 0;} #valley-description {line-height:1.6;margin:8px 0;}
       .studio-note {font-size:10px;line-height:1.7;color:#92b2c2;margin:10px 0 0;} .studio-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;} .camera-presets {display:grid;grid-template-columns:repeat(2,1fr);gap:6px;} #shot-status {font-size:10px;letter-spacing:2px;color:#a9d1e2;margin:12px 0;}
@@ -787,7 +788,7 @@
         .studio-header {padding:16px;}.studio-header h2 {font-size:20px;}
         .studio-section {margin:8px;}.studio-section summary {padding:14px;min-height:20px;}
         .studio-content {padding:0 12px 14px;}
-        #left-sidebar input[type=text],#left-sidebar select {font-size:16px;}
+        #left-sidebar input[type=text],#left-sidebar select {font-size:16px;} #left-sidebar #music-url {font-size:16px;}
         #left-sidebar .control-label {font-size:12px;}
         body:has(#left-sidebar:not(.panel-hidden)) #webcam-wrapper {visibility:hidden;pointer-events:none;}
       }
@@ -813,6 +814,120 @@
       #opening-letterbox:before {top:0;} #opening-letterbox:after {bottom:0;} body.opening-handoff #opening-letterbox:before,body.opening-handoff #opening-letterbox:after {height:0;}
       @media(max-width:700px) {.opening-masthead {top:83px;letter-spacing:4px;} #opening-skip {top:18px;right:16px;} .opening-telemetry {bottom:45px;}}
       @media(prefers-reduced-motion:reduce) {#loader,#opening-progress-fill,#opening-letterbox:before,#opening-letterbox:after {transition:none!important;}}
+      #interaction-guide {
+        position: fixed; inset: 0; z-index: 110;
+        display: grid; place-items: center; padding: 18px;
+        background: rgba(2, 8, 16, .42);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity .45s ease, visibility .45s;
+      }
+      #interaction-guide.open { opacity: 1; visibility: visible; pointer-events: auto; }
+      .postcard-guide {
+        position: relative; width: min(390px, calc(100vw - 36px)); max-height: calc(100dvh - 36px);
+        overflow: auto; padding: 18px 18px 16px; box-sizing: border-box;
+        border: 1px solid rgba(255, 239, 199, .95); border-radius: 12px;
+        background:
+          linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,0)),
+          repeating-linear-gradient(0deg, rgba(113,91,58,.025) 0 1px, transparent 1px 4px),
+          linear-gradient(145deg, #f7efdc, #e8dbc1);
+        color: #5a4936; text-align: center;
+        box-shadow: 0 24px 80px rgba(0,0,0,.48), inset 0 0 0 7px rgba(248,242,225,.72), inset 0 0 0 8px rgba(124,92,52,.16);
+        transform: translateY(18px) scale(.975); transition: transform .55s cubic-bezier(.22,1,.36,1);
+        font-family: 'Microsoft YaHei', 'Noto Serif CJK SC', serif;
+        scrollbar-width: none;
+      }
+      .postcard-guide::-webkit-scrollbar { display: none; }
+      #interaction-guide.open .postcard-guide { transform: translateY(0) scale(1); }
+      .postcard-guide:before, .postcard-guide:after {
+        content: ''; position: absolute; width: 35px; height: 35px; border-color: #aa8051; opacity: .6; pointer-events: none;
+      }
+      .postcard-guide:before { top: 12px; left: 12px; border-top: 1px solid; border-left: 1px solid; }
+      .postcard-guide:after { right: 12px; bottom: 12px; border-right: 1px solid; border-bottom: 1px solid; }
+      .postcard-flourish {
+        height: 18px; margin: 1px 12px 0; display: flex; align-items: center; justify-content: center; gap: 9px;
+        color: #b08a55; font-size: 13px; letter-spacing: 2px;
+      }
+      .postcard-flourish:before, .postcard-flourish:after {
+        content: ''; width: 52px; height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(169,132,82,.7));
+      }
+      .postcard-flourish:after { transform: scaleX(-1); }
+      .postcard-sprig {
+        position: absolute; left: 13px; bottom: 8px; z-index: 2; width: 62px; height: 48px;
+        transform: rotate(-8deg); pointer-events: none;
+        filter: drop-shadow(0 3px 3px rgba(82,57,35,.12));
+      }
+      .postcard-sprig i {
+        position: absolute; left: 18px; top: 27px; width: 42px; height: 2px;
+        background: #61705a; transform-origin: left center;
+      }
+      .postcard-sprig i:nth-child(1) { transform: rotate(-38deg); }
+      .postcard-sprig i:nth-child(2) { transform: rotate(-18deg); }
+      .postcard-sprig i:nth-child(3) { transform: rotate(4deg); }
+      .postcard-sprig i:nth-child(4) { transform: rotate(24deg); }
+      .postcard-sprig i:before, .postcard-sprig i:after {
+        content: ''; position: absolute; width: 12px; height: 6px; border-radius: 100% 0;
+        background: #71806a;
+      }
+      .postcard-sprig i:before { left: 8px; top: -5px; transform: rotate(-28deg); }
+      .postcard-sprig i:after { left: 20px; top: 1px; transform: scaleX(-1) rotate(-28deg); }
+      .postcard-sprig b {
+        position: absolute; left: 8px; top: 20px; width: 9px; height: 9px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 28%, #dba08c 0 12%, #a83c36 13% 58%, #76272a 100%);
+        box-shadow: 10px 7px 0 #8f302e, 15px -2px 0 #b3483e;
+      }
+      .postcard-wish {
+        margin: 9px 56px 1px; color: #8f6a56; font-size: 9px; letter-spacing: 2px;
+      }
+      .postcard-kicker { margin: 3px 0 2px; color: #9a5e54; font-size: 9px; letter-spacing: 5px; text-transform: uppercase; }
+      .postcard-guide h2 { margin: 5px 0 10px; color: #6f3f38; font: 30px 'Ma Shan Zheng', cursive; font-weight: normal; }
+      .guide-demo {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 4px;
+      }
+      .gesture-card {
+        position: relative; display: grid; grid-template-columns: 58px 1fr; align-items: center;
+        min-height: 118px; padding: 9px 10px; box-sizing: border-box;
+        border: 1px solid rgba(130,99,65,.18); border-radius: 7px;
+        background: linear-gradient(135deg, rgba(255,255,255,.82), rgba(244,235,214,.66));
+        box-shadow: 0 7px 18px rgba(91,68,39,.08);
+        text-align: left;
+      }
+      .gesture-card:nth-child(2) { background: linear-gradient(135deg, rgba(255,255,255,.78), rgba(232,224,205,.72)); }
+      .gesture-visual {
+        position: relative; height: 92px; display: grid; place-items: center;
+        border-right: 1px solid rgba(132,102,70,.14);
+      }
+      .gesture-visual .hand-icon {
+        font-size: 46px; filter: sepia(.18) drop-shadow(0 4px 5px rgba(95,67,41,.13));
+        transform-origin: 50% 80%; animation: guide-pinch 2.4s ease-in-out infinite;
+      }
+      .gesture-card:nth-child(2) .gesture-visual .hand-icon { animation-name: guide-tag; }
+      .gesture-copy { padding-left: 10px; min-width: 0; }
+      .gesture-copy strong { display: block; color: #6d443b; font-size: 15px; letter-spacing: 1px; margin-bottom: 5px; }
+      .gesture-copy span { display: block; color: #806b55; font-size: 11px; line-height: 1.8; }
+      .gesture-copy em { color: #9b6a57; font-style: normal; }
+      .guide-close {
+        position: relative; z-index: 3; display: block;
+        margin: 12px auto 2px; min-width: 128px; height: 38px; border: 0; border-radius: 3px;
+        color: #fff8e8; cursor: pointer; font: 15px 'Ma Shan Zheng', cursive; letter-spacing: 5px;
+        background: linear-gradient(135deg, #8f312d, #ba5a45 48%, #8a302c);
+        box-shadow: 0 7px 16px rgba(125,49,39,.22), inset 0 0 0 1px rgba(255,213,159,.32);
+        transition: transform .2s ease, filter .2s ease;
+      }
+      .guide-close:hover { transform: translateY(-1px); filter: brightness(1.08); }
+      .guide-close:focus-visible { outline: 3px solid rgba(156,100,67,.38); outline-offset: 3px; }
+      @keyframes guide-pinch { 0%,100%{transform:rotate(-8deg) scale(1)} 42%{transform:rotate(5deg) scale(.86)} 58%{transform:rotate(5deg) scale(.86)} }
+      @keyframes guide-tag { 0%,100%{transform:translateY(2px) rotate(-4deg)} 45%{transform:translateY(-5px) rotate(7deg)} }
+      @media (max-width:700px) {
+        .postcard-guide { width: min(360px, calc(100vw - 24px)); padding: 14px 13px 12px; }
+        .postcard-guide h2 { font-size: 26px; }
+        .guide-demo { grid-template-columns: 1fr; }
+        .gesture-card { min-height: 92px; grid-template-columns: 54px 1fr; padding: 7px 9px; }
+        .gesture-visual { height: 88px; }
+        .gesture-copy strong { font-size: 15px; }
+        .gesture-copy span { font-size: 10px; }
+      }
     </style>
     <script type="importmap">
       {
@@ -834,6 +949,50 @@
       <div id="opening-live" role="status" aria-live="polite"></div>
     </div>
     <div id="opening-letterbox" aria-hidden="true"></div>
+    <div id="interaction-guide" role="dialog" aria-modal="true" aria-labelledby="interaction-guide-title" aria-describedby="interaction-guide-description">
+      <section class="postcard-guide">
+        <div class="postcard-flourish" aria-hidden="true">❄ · ✦ · ❄</div>
+        <p class="postcard-kicker">Winter Reverie</p>
+        <h2 id="interaction-guide-title">控制面板指南</h2>
+        <div id="interaction-guide-description" class="guide-demo">
+          <article class="gesture-card">
+            <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">☝️</span></div>
+            <div class="gesture-copy">
+              <strong>旋转与聚合</strong>
+              <span>拖动画面旋转圣诞树</span>
+              <span><em>Space</em> 聚合 · <em>Z</em> 星河梦境</span>
+            </div>
+          </article>
+          <article class="gesture-card">
+            <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">👆</span></div>
+            <div class="gesture-copy">
+              <strong>取景与天气</strong>
+              <span>切换圣诞、雪谷、山脊、木屋或雪峰</span>
+              <span>晨曦至夜晚；停雪、降雪或风雪</span>
+            </div>
+          </article>
+          <article class="gesture-card">
+            <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">🎚️</span></div>
+            <div class="gesture-copy">
+              <strong>细节调节</strong>
+              <span>调整雪花数量、大小与下落速度</span>
+              <span>树、星尘、星河与极光亮度</span>
+            </div>
+          </article>
+          <article class="gesture-card">
+            <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">🖐️</span></div>
+            <div class="gesture-copy">
+              <strong>摄像头手势</strong>
+              <span>张掌散开 · 握拳聚合 · V 手势旋转</span>
+              <span>捏取照片，切换照片或返回星河</span>
+            </div>
+          </article>
+        </div>
+        <p class="postcard-wish">愿雪夜温柔，愿星光常伴</p>
+        <span class="postcard-sprig" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>
+        <button class="guide-close" type="button" onclick="closeInteractionGuide()">继续</button>
+      </section>
+    </div>
     <script>
       // Canvas-only prologue: no asset dependency, second WebGL context or audio autoplay.
       (()=>{
@@ -1114,6 +1273,14 @@
             </div>
           </div>
           <div class="ui-title-sub" style="border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 6px; margin-top: 6px">背景音乐</div>
+          <div id="music-url-controls" class="music-url-controls">
+            <label class="control-label" for="music-url">网络歌曲直链</label>
+            <div class="music-url-entry">
+              <input id="music-url" class="input-glass" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://…/music.mp3" aria-describedby="music-url-status" />
+              <button class="elegant-btn" id="music-url-play" type="button" onclick="loadMusicFromUrl()">载入并播放</button>
+            </div>
+            <p id="music-url-status" class="studio-note" role="status" aria-live="polite">粘贴可直接播放的音频地址；歌曲网页或受版权保护的页面链接不适用。</p>
+          </div>
           <div style="display: flex; gap: 8px; margin-bottom: 4px">
             <button class="elegant-btn" onclick="toggleMusicPlay()" id="play-btn" style="flex: 2; font-size: 14px">⏯</button
             ><button class="elegant-btn" onclick="replayMusic()" style="flex: 1; font-size: 14px">⟲</button>
@@ -1248,9 +1415,13 @@
               function loadMusicFromDB(){if(EXPORTED_DATA && EXPORTED_DATA.music) return Promise.resolve(dataURLtoBlob(EXPORTED_DATA.music)); if(!db)return Promise.resolve(defaultMusicBlob());return new Promise((resolve,reject)=>{const request=db.transaction('music',"readonly").objectStore('music').get('bgm');request.onsuccess=()=>resolve(request.result?request.result.data:defaultMusicBlob());request.onerror=()=>reject(request.error||new Error('读取背景音乐失败'));});}
               function dataURLtoBlob(dataurl) { var arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n); while(n--){ u8arr[n] = bstr.charCodeAt(n); } return new Blob([u8arr], {type:mime}); }
 
-              let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio(); bgmAudio.loop=true;bgmAudio.volume=1; let isMusicPlaying=false,musicObjectURL=null,envelopeDisappeared=false,musicReady=false;
+              let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio(); bgmAudio.loop=true;bgmAudio.volume=1; let isMusicPlaying=false,musicObjectURL=null,musicSourceIsUrl=false,envelopeDisappeared=false,musicReady=false;
               window.addEventListener('wish-envelope-disappeared',()=>{envelopeDisappeared=true;if(musicReady)void startMusic();},{once:true});
-              function setMusicSource(blob){if(musicObjectURL)URL.revokeObjectURL(musicObjectURL);musicObjectURL=URL.createObjectURL(blob);bgmAudio.src=musicObjectURL;}
+              function setMusicSource(blob){if(musicObjectURL)URL.revokeObjectURL(musicObjectURL);musicObjectURL=URL.createObjectURL(blob);musicSourceIsUrl=false;bgmAudio.src=musicObjectURL;bgmAudio.load();}
+              function normalizeMusicUrl(value){let url;try{url=new URL(value.trim());}catch{throw new Error('请输入完整的网络音频地址。');}if(url.protocol!=='https:'&&url.protocol!=='http:')throw new Error('网络音乐地址必须以 http:// 或 https:// 开头。');return url.href;}
+              function setMusicUrl(url){if(musicObjectURL){URL.revokeObjectURL(musicObjectURL);musicObjectURL=null;}musicSourceIsUrl=true;bgmAudio.src=url;bgmAudio.load();}
+              function setMusicStatus(message,state=''){const status=document.getElementById('music-url-status');status.textContent=message;status.dataset.state=state;}
+              bgmAudio.addEventListener('error',()=>{isMusicPlaying=false;updatePlayBtnUI(false);if(musicSourceIsUrl)setMusicStatus('无法加载此音频直链。请确认链接可公开访问且指向浏览器支持的音频格式。','error');});
                 const batches = [];
                 const batchDummy = new THREE.Object3D();
                 const tempV = new THREE.Vector3(), tempV2 = new THREE.Vector3();
@@ -1446,6 +1617,31 @@
                   if(t>.76)document.body.classList.add('opening-handoff');
                   if(t===1){openingShot.active=false;renderer.toneMappingExposure=openingShot.exposure;treeSpotlight.intensity=openingShot.spot;cinematicActive=true;openingShot.resolve();}
                 }
+                let interactionGuideReturnFocus=null;
+                window.openInteractionGuide=()=>{
+                  const guide=document.getElementById('interaction-guide');
+                  if(!guide||guide.classList.contains('open'))return;
+                  interactionGuideReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+                  guide.classList.add('open');
+                  document.body.style.overflow='hidden';
+                  guide.querySelector('.guide-close')?.focus({preventScroll:true});
+                };
+                window.closeInteractionGuide=()=>{
+                  const guide=document.getElementById('interaction-guide');
+                  if(!guide)return;
+                  guide.classList.remove('open');
+                  document.body.style.overflow='';
+                  if(interactionGuideReturnFocus?.isConnected)interactionGuideReturnFocus.focus({preventScroll:true});
+                  interactionGuideReturnFocus=null;
+                };
+                document.getElementById('interaction-guide').addEventListener('click',event=>{
+                  if(event.target===event.currentTarget)window.closeInteractionGuide();
+                });
+                document.addEventListener('keydown',event=>{
+                  if(event.key==='Escape'&&document.getElementById('interaction-guide').classList.contains('open')){
+                    event.preventDefault();window.closeInteractionGuide();
+                  }
+                });
                 async function playOpeningShot() {
                   await window.wishOpening.prepareReveal();
                   openingShot.endPosition.copy(camera.position);openingShot.endTarget.copy(shotTarget);
@@ -1460,6 +1656,7 @@
                   document.body.classList.remove('opening-active','opening-handoff');
                   window.setValleyView(valleyState.view);window.setUIVisible(false);
                   armInitialPanelHide();startupMetrics.ready=performance.now();
+                  window.setTimeout(()=>window.openInteractionGuide(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 720);
                 }
 
                 function setupStudioControls() {
@@ -1505,7 +1702,9 @@
                   const pad=interaction.querySelector('.direction-pad');pad.querySelectorAll('.dir-btn').forEach(b=>{const handler=b.getAttribute('onmousedown');if(handler){b.removeAttribute('onmousedown');b.removeAttribute('onmouseup');b.removeAttribute('onmouseleave');b.setAttribute('onpointerdown',handler+';this.setPointerCapture(event.pointerId)');b.setAttribute('onpointerup','stopRotate()');b.setAttribute('onpointercancel','stopRotate()');b.setAttribute('onlostpointercapture','stopRotate()');}b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label',b.textContent==='●'?'树身回正':b.textContent);});tree.append(pad);
                   tree.insertAdjacentHTML('beforeend','<p class="studio-note">默认参数沿用当前圣诞树。应用密度仅重建装饰，不改变聚合 / 梦境 / 照片状态。</p>');
                   const personal=section('04  ·  祝福与音乐');
-                  move('input-line1',personal);move('font-select',personal,null);move('slider-fontsize',personal);personal.append(document.getElementById('play-btn').parentElement);move('slider-volume',personal);
+                  move('input-line1',personal);move('font-select',personal,null);move('slider-fontsize',personal);
+                  personal.append(document.getElementById('music-url-controls'));
+                  personal.append(document.getElementById('play-btn').parentElement);move('slider-volume',personal);
                   const media=section('05  ·  照片与摄像头');media.classList.add('studio-actions');
                   Array.from(resources.children).filter(n=>n.tagName==='LABEL'||n.tagName==='BUTTON').forEach(n=>media.append(n));
                   // The preview remains optional; move its activation into the same inspector.
@@ -1578,7 +1777,12 @@
                       if(ps?.length>0){ photoMeshGroup.children.slice().forEach(releaseObject);particleSystem=particleSystem.filter(p=>p.type!=='PHOTO');for(const i of ps){await createPhotoTexture(i.data,i.id);await yieldToBrowser();} }
 
                       const ms=await loadMusicFromDB();
-                      if(ms){ setMusicSource(ms);musicReady=true;updatePlayBtnUI(false);if(envelopeDisappeared||window.wishOpening.envelopeGone)void startMusic(); }
+                      let savedMusicUrl=null;
+                      try{savedMusicUrl=localStorage.getItem('v16_music_url');}catch{setMusicStatus('浏览器未允许读取已保存的网络音乐地址。');}
+                      if(savedMusicUrl){
+                        try{const url=normalizeMusicUrl(savedMusicUrl);document.getElementById('music-url').value=url;setMusicUrl(url);musicReady=true;updatePlayBtnUI(false);setMusicStatus('已恢复上次使用的网络音源。');if(envelopeDisappeared||window.wishOpening.envelopeGone)void startMusic();}
+                        catch(error){let cleared=true;try{localStorage.removeItem('v16_music_url');}catch{cleared=false;}setMusicStatus(`${error.message} 已恢复本地背景音乐。${cleared?'':' 无效地址未能从浏览器存储中清除。'}`,'error');if(ms){setMusicSource(ms);musicReady=true;updatePlayBtnUI(false);if(envelopeDisappeared||window.wishOpening.envelopeGone)void startMusic();}}
+                      }else if(ms){setMusicSource(ms);musicReady=true;updatePlayBtnUI(false);if(envelopeDisappeared||window.wishOpening.envelopeGone)void startMusic();}
                   } catch(e){console.warn(e);}
 
                   initDraggableTitle();
@@ -1636,8 +1840,9 @@
               window.updateTextConfig=()=> { const k=document.getElementById('font-select').value, l1=document.getElementById('input-line1').value, l2=document.getElementById('input-line2').value, s=document.getElementById('slider-fontsize').value, c=document.getElementById('color-picker').value; localStorage.setItem('v16_text_config',JSON.stringify({fontKey:k,line1:l1,line2:l2,size:s,color:c})); applyTextConfig(k,l1,l2,s,c); };
               function applyTextConfig(k,l1,l2,s,c) { const st=FONT_STYLES[k]||FONT_STYLES['style1']; const t1=document.getElementById('display-line1'), t2=document.getElementById('display-line2'), ct=document.getElementById('title-container'); ct.style.fontFamily=st.font; t1.innerText=l1; t2.innerText=l2; t1.style.letterSpacing=st.spacing; t2.style.letterSpacing=st.spacing; t1.style.textShadow=st.shadow; t2.style.textShadow=st.shadow; t1.style.textTransform=st.transform; t2.style.textTransform=st.transform; t1.style.color=c; t2.style.color=c; t1.style.fontSize=t2.style.fontSize=`min(${0.48*s}px, 6vw)`; }
 
-              function startMusic(){if(!bgmAudio.src)return Promise.resolve(false);return bgmAudio.play().then(()=>{isMusicPlaying=true;updatePlayBtnUI(true);return true;}).catch(error=>{isMusicPlaying=false;updatePlayBtnUI(false);console.warn('背景音乐无法自动播放，请点击播放按钮。',error);return false;});}
-              window.toggleMusicPlay=()=> { if(!bgmAudio.src) return alert("请先上传音乐"); if(isMusicPlaying){ bgmAudio.pause(); isMusicPlaying=false; updatePlayBtnUI(false); } else { void startMusic(); } };
+              function startMusic(){if(!bgmAudio.src){setMusicStatus('请先上传音乐文件或填写网络音频直链。','error');return Promise.resolve(false);}return bgmAudio.play().then(()=>{isMusicPlaying=true;updatePlayBtnUI(true);setMusicStatus(musicSourceIsUrl?'正在播放网络歌曲。':'正在播放背景音乐。');return true;}).catch(error=>{isMusicPlaying=false;updatePlayBtnUI(false);setMusicStatus(error.name==='NotAllowedError'?'浏览器阻止了自动播放，请点击播放按钮重试。':musicSourceIsUrl?'播放失败：请使用可直接访问的音频文件或音频流 URL，而非歌曲网页。':'无法播放此背景音乐，请检查文件格式。','error');console.warn('背景音乐无法播放。',error);return false;});}
+              window.loadMusicFromUrl=async()=>{const input=document.getElementById('music-url');let url;try{url=normalizeMusicUrl(input.value);}catch(error){setMusicStatus(error.message,'error');input.focus();return;}bgmAudio.pause();isMusicPlaying=false;updatePlayBtnUI(false);setMusicUrl(url);input.value=url;musicReady=true;try{localStorage.setItem('v16_music_url',url);}catch{setMusicStatus('浏览器未允许保存此地址；本次仍会尝试播放。');}if(await startMusic())return;};
+              window.toggleMusicPlay=()=> { if(!bgmAudio.src){setMusicStatus('请先上传音乐文件或填写网络音频直链。','error');return;} if(isMusicPlaying){ bgmAudio.pause(); isMusicPlaying=false; updatePlayBtnUI(false);setMusicStatus('背景音乐已暂停。'); } else { void startMusic(); } };
               window.replayMusic=()=> { if(!bgmAudio.src) return; bgmAudio.currentTime=0; void startMusic(); };
               window.updateVolume=(v)=> { bgmAudio.volume=v/100; };
               function updatePlayBtnUI(p) { document.getElementById('play-btn').innerText = p ? "⏸" : "⏯"; }
@@ -3005,7 +3210,7 @@
                     charm.scale.setScalar(.78+Math.random()*.32);group.add(charm);
                   }
                   const image=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,toneMapped:false,fog:false}));
-                  image.position.z=.038;group.add(image);
+                  image.position.z=.038;group.add(image);group.userData.photoImage=image;
                   group.userData.photoSize=new THREE.Vector2(outerW+.46,outerH+.42);
                   group.scale.setScalar(.8);photoMeshGroup.add(group);
                   const particle=new Particle(group,'PHOTO',false);particle.photoId=id;particle.texture=t;particleSystem.push(particle);
@@ -3125,10 +3330,12 @@
                   mainGroup.updateMatrixWorld(true);camera.updateMatrixWorld(true);
                   pickNdc.set(x,y);raycaster.setFromCamera(pickNdc,camera);
                   const previousLayers=raycaster.layers.mask;raycaster.layers.enable(1);
-                  const hit=raycaster.intersectObjects(photoMeshGroup.children,true)[0];
+                  const hits=raycaster.intersectObjects(photoMeshGroup.children,true);
                   raycaster.layers.mask=previousLayers;
-                  if(!hit)return null;
+                  if(!hits.length)return null;
+                  const hit=hits[0];
                   let object=hit.object;while(object.parent&&object.parent!==photoMeshGroup)object=object.parent;
+                  if(STATE.mode==='FOCUS'&&object===STATE.focusTarget&&!hits.some(candidate=>candidate.object===object.userData.photoImage))return null;
                   return object.parent===photoMeshGroup?object:null;
                 }
                 function handPhotoTap(target) {
@@ -3172,7 +3379,7 @@
                   if(pinch&&!wasPinch){
                     gesture.startX=x;gesture.startY=y;gesture.travel=0;gesture.startTime=now;gesture.pinchDone=false;
                     gesture.target=STATE.mode==='TREE'?null:handPhotoAt(x/window.innerWidth*2-1,1-y/window.innerHeight*2);
-                    if(!gesture.target&&gesture.hover&&now-gesture.hoverTime<200)gesture.target=gesture.hover;
+                    if(!gesture.target&&STATE.mode!=='FOCUS'&&gesture.hover&&now-gesture.hoverTime<200)gesture.target=gesture.hover;
                     gesture.mode=STATE.mode;gesture.focus=STATE.focusTarget;
                   }
                   if(pinch)gesture.travel=Math.max(gesture.travel,Math.hypot(x-gesture.startX,y-gesture.startY));
@@ -3222,7 +3429,8 @@
                   }
                   window.addEventListener('resize',resizeView);resizeView();
                   document.getElementById('file-input').addEventListener('change',e=>{Array.from(e.target.files).forEach(f=>{const r=new FileReader();r.onload=ev=>{const i=new Image();i.src=ev.target.result;i.onload=()=>{const id=savePhotoToDB(ev.target.result);createPhotoTexture(ev.target.result,id)}};r.readAsDataURL(f)})});
-                  document.getElementById('music-input').addEventListener('change',e=>{const f=e.target.files[0];if(f){saveMusicToDB(f);setMusicSource(f);void startMusic();}});
+                  document.getElementById('music-input').addEventListener('change',e=>{const f=e.target.files[0];if(f){try{localStorage.removeItem('v16_music_url');}catch{setMusicStatus('本地文件可以播放，但浏览器未允许清除已保存的网络音源。');}bgmAudio.pause();saveMusicToDB(f);setMusicSource(f);void startMusic();}});
+                  document.getElementById('music-url').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void window.loadMusicFromUrl();}});
 
                   // 键盘交互
                   window.addEventListener('keydown', (e) => {
