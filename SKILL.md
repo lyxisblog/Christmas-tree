@@ -1,11 +1,11 @@
 ---
 name: christmas-tree-cinematic
-description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于电影级信封加载开场、圣诞树与四臂星河的散开聚合、极光雪谷、照片相框、背景音乐、透明毛玻璃控制面板，以及 MediaPipe 张掌/握拳/V 手势/捏合照片交互。依据 Winter Reverie 的视觉与状态架构生成个人 tree.html；不用于教学图表或一般 Three.js 场景。"
+description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于电影级信封加载开场、星尘自上而下融合成树（粒子圣诞星、金色骨架、两侧烟花）、圣诞树与四臂星河的散开聚合、极光雪谷、照片相框、背景音乐、透明毛玻璃控制面板，以及 MediaPipe 张掌/握拳/V 手势/捏合照片交互。依据 Winter Reverie 的视觉与状态架构生成个人 tree.html；不用于教学图表或一般 Three.js 场景。"
 ---
 
 # Winter Reverie —— 电影级互动圣诞许愿树建筑师
 
-**版本**：1.1 · 三维星河参数与移动面板生成规范  
+**版本**：1.2 · 自上而下星尘成树、粒子圣诞星、金色骨架、两侧烟花与成树参数面板  
 **核心使命**：将用户的圣诞祝福、照片与审美偏好转化为可运行、可交互、可分享的单文件 Three.js 圣诞许愿树。  
 **角色**：Three.js Technical Art Director × UX Designer × Game Cinematic Director。
 
@@ -36,7 +36,7 @@ description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于�
 | 照片 | 未提供时生成默认祝福相框；提供时允许用户自行上传 |
 | 音乐 | 不内置未经授权的音乐；提供上传、播放及音量控制 |
 | 环境 | 极光、雪谷、松林、暖灯木屋 |
-| 开场 | 布料信封 → 回旋飞行 → 星尘 → 点亮树顶星 → 镜头拉远 |
+| 开场 | 布料信封 → 回旋飞行 → 星尘 → 星尘凝成圣诞星 → 金色骨架与松枝自上而下融合成树 → 两侧烟花 → 镜头拉远 |
 | 操作 | 鼠标、触摸、键盘；摄像头手势按需开启 |
 | 性能档位 | 采用默认上限，同时允许降低密度与分辨率 |
 
@@ -45,7 +45,7 @@ description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于�
 - 默认产物是一个完整 `tree.html`，从 `<!DOCTYPE html>` 到 `</html>`，使用 UTF-8 与响应式 viewport。
 - 有文件编辑能力时直接创建文件；用户要求纯代码时只输出完整 HTML，不附说明、伪代码或省略标记。
 - 所有应用 CSS、JavaScript、GLSL、程序化纹理及开场代码内联；不需要 npm、打包器或其他本地文件。
-- **单文件不等于离线零网络依赖**：Three.js、字体、手势 WASM 与模型通过 CDN 加载；明确告知部署者这一点。
+- **启动不依赖外网**：Three.js 与 addons 内嵌；字体由开场脚本非阻塞注入（`media=print`→`all`），禁止在 `<style>` 中 `@import` 外部字体；手势 WASM 与模型仍走 CDN，须带 25 s 超时与提示。
 - 不承诺直接双击文件即可使用摄像头；推荐 localhost / HTTPS 静态服务。
 - 若要求完全离线，需要另行设计依赖内嵌或本地部署方案，并说明文件体积、授权与更新成本。
 - 页面标题默认“Winter Reverie · 星河里的圣诞梦”；品牌和祝福允许定制。
@@ -81,14 +81,12 @@ description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于�
 
 ### 固定兼容版本
 
-使用 import map 与 ES module：
+Three.js r160 及所用 addons 用 esbuild 打包为 IIFE（`--format=iife --global-name=__WR_THREE --minify --legal-comments=inline`），内嵌于 `<script id="three-runtime">`，模块中以 `const {THREE,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,RoomEnvironment,mergeGeometries}=window.__WR_THREE;` 取用。中国大陆等网络下 jsDelivr 不可达会使模块永不执行、开场卡在 0%。入口只导入实际使用的 `THREE.*` 名称（`import {A,B,…} from 'three'; export const THREE=Object.freeze({A,B,…})`）以便 tree-shaking；新增任何 `THREE.X` 必须重新打包。内置 MP3 以 basE91（字母表为去掉 `<` `"` `'` 的可打印 ASCII）存于 `#default-music-data[data-encoding=base91]`，首次使用时解码为字节并缓存。import map 只保留手势库：
 
 ```html
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
   }
 }
@@ -121,6 +119,8 @@ const STATE = {
 const dreamSettings = { brightness:1.8, aurora:1.5 };
 const galaxyDefaults = Object.freeze({ range:1, randomness:1, tilt:.62, roll:.22, thickness:1, depth:1 });
 const galaxySettings = { ...galaxyDefaults };
+const buildDefaults = Object.freeze({ duration:8.4, glow:1.6, swirl:1.2, starTurns:1.5, ribbon:1, fireworks:6 });
+const buildSettings = { ...buildDefaults };
 const valleyState = {
   period:'night', weather:'snow', day:0, dusk:0, snow:1, wind:1,
   immersive:false, view:'tree', pointerX:0, pointerY:0,
@@ -154,7 +154,7 @@ const valleyState = {
 3. 信封、银行倾斜和尾迹使用同一航迹函数，resize 后一致更新。
 4. 距离变化用非线性深度与透视缩放，避免图标式线性缩小。
 5. 飞行末段信封淡出为星尘，保留暖光聚集效果。
-6. 淡入真实树顶近景，曝光与树灯渐亮，镜头拉远至用户的主取景位置。
+6. 淡入树顶近景，执行“星尘成树”（见下节），曝光与树灯渐亮，镜头拉远至用户的主取景位置。
 7. 开场彻底结束后显示 UI，并启动首次两秒自动收起计时。
 
 ### 加载关联与接口
@@ -165,9 +165,35 @@ const valleyState = {
 - 可使用阶段权重：渲染环境 12%、环境光 26%、天空雪谷 39%、树装饰 48%、雪橇礼物 56%、灯带星河 63%、降雪 68%、照片后期 74%；其余留给保存数据和 GPU 预热。
 - GPU 预热优先 `compileAsync()` + `KHR_parallel_shader_compile`，不支持时使用兼容编译，并预绘制需要的模式及后期管线。
 - 不把“着色器编译”标记为已完成直到真实编译完成；材质或纹理失败必须有可见反馈。
-- 约 7.4 秒最短飞行与约 5.6 秒真实场景拉远属于审美时长，不是虚构的网络进度。
+- 约 7.4 秒最短飞行与默认 8.4 秒真实场景成树 / 拉远属于审美时长，不是虚构的网络进度。
 - 只有 Scene Ready 后才能显示 100%；跳过只省略动画，不跳过初始化。
 - 支持 Escape、减少动态效果、慢网络提示及失败重试；释放 RAF、事件和 Canvas。
+
+### 星尘成树：自上而下融合（Tree Build）
+
+信封淡出后，树不是直接出现，而是由现有星河风格的星尘**从树顶向树根**融合而成（与“从下往上长出”的参考相反）。由单一 `buildUniform`（0 = 散落星尘，1 = 完整树）驱动所有层，开场镜头每帧写入：`build = clamp((t - .02) / .86, 0, 1)`，`t` 为开场镜头归一化时间。
+
+统一的高度落位函数，CPU 与各 shader 必须一致：
+
+```javascript
+const buildLanding = y => .08 + .62 * (1 - THREE.MathUtils.clamp((y + 12.3) / 28, 0, 1));
+```
+
+分层顺序：
+
+1. **粒子凝成圣诞星**（build 0 → ~.16）：约 760 颗金白星尘绕树顶回旋，按随机延迟收拢到五角星轮廓（约 60% 沿 10 条外边，其余采样实体星几何面）。粒子星与实体星共享同一偏航角 `starYaw + starSpinExtra`，凝聚后实体星以屏幕空间噪声 dissolve 渐显（`uStarReveal`），融合时有短暂金色自发光；粒子随后淡出。额外旋转 `starSpinExtra = (1 - smoothstep(build,0,.2)) * starTurns * 2π`，自然减速到原有静止姿态，不再使用缩放弹出。
+2. **金色骨架粒子**：约 2000 颗金色星尘沿灯带曲线采样落点，以弧长参数 `aArc` 与“前沿” `uHead` 比较，在前沿到达前从外侧回旋、上下偏移并收拢落位，落定后淡出；实体灯带与灯珠用 `setDrawRange` 紧随前沿自上而下点亮。灯带 TubeGeometry 的绘制范围必须按 `curve.getLengths()` 的弧长表换算，避免与粒子前沿错位。
+3. **星尘落位与松枝融合**：星河粒子（采样自真实松针）在 `land - .34 → land` 间螺旋回到 home，圈数 `swirl`；松枝/树干 shader 按 `smoothstep(buildStart, buildStart+.14, uBuild)` dissolve，并在融合边缘叠加 `buildGlow * uBuildGlow` 暖金自发光。粒子淡出与松枝显现交叉。
+4. **装饰依次落定**：球饰、铃铛、蝴蝶结在其高度松枝融合后 `land+.05 → land+.2` 间缩放并轻微下落；礼物与麋鹿最后出现；萤火虫 >.55、树冠积雪与照片 >.9 才显示。
+5. **两侧烟花**（t ≥ .6，仅触发一次）：在树左右两侧依次升空并绽放，默认 6 组、交替左右、错开时间。烟花列位置依据**最终取景**的视野半宽计算，夹在树侧与画面边缘之间，保证完全入画。单个 `Points` + 单个 `uClock` uniform 纯 GPU 驱动（升空拖尾 → 爆开 → 重力下坠 → 末段闪烁），绽放时叠加衰减的曝光闪光（约 +0.08）。
+6. **镜头配合**：在原拉远曲线上叠加 `lift = sin(π * smoothstep(t,.55,1))`：相机 y +1.2、z +4、目标 y +1.8；烟花期间略后拉上扬同时容纳整树与烟花，结束时 lift 回 0，精确落在用户主取景，不跳帧。
+
+约束：
+
+- 构建期间强制所有实例批次逐帧更新；结束后恢复原有“静止跳过”优化，并重置灯带 drawRange 与可见性。`buildUniform` 回到 1 时各 shader 分支必须与未改动前输出完全一致，不影响后续散开 / 聚合。
+- 星尘成树的所有 shader（星粒子、骨架粒子、烟花、松枝 v4、星材质）在 GPU 预热阶段以 `build=0`、烟花时钟 0 的状态编译，预热后再把烟花时钟复位，避免首帧卡顿。
+- 跳过开场或减少动态效果：直接 `build=1`，不放烟花。
+- 提供 `replayTreeBuild()`：开场结束后可重播；先回到 TREE 与主镜头，不改变照片或用户设置；重播时起始曝光较开场更亮，不触发 opening-handoff 类。
 
 ## 七、树与星河：保留当前四臂方案
 
@@ -235,6 +261,24 @@ const radius = THREE.MathUtils.clamp(halfH * Math.min(camera.aspect, 1.35) * 1.1
 - 默认仅存当前页面会话，刷新恢复默认；不要声称已持久化或包含导出配置。
 - 随机偏移为 0 只去除角度扰动；厚度为 0 不取消轨道倾斜。较大范围可超出手机画面，应提供解释，不强制屏幕内压平粒子。
 
+### 成树动画参数面板
+
+在“03 · 圣诞树与星河”内、星河空间参数之后增加“成树动画 · 星尘融合”，六项原生 range 控件，默认值即当前接受效果：
+
+| 参数 / 控件 ID 后缀 | 默认 | min / max / step | 读数 | 生效 |
+| --- | --- | --- | --- | --- |
+| 成树时长 / duration | 8.4 | 5 / 14 / .1 | 8.4 s | 下次播放 |
+| 融合边缘光 / glow | 1.6 | 0 / 3 / .05 | 1.60× | 实时 |
+| 星尘回旋圈数 / swirl | 1.2 | 0 / 3 / .05 | 1.20 圈 | 实时 |
+| 圣诞星旋转圈数 / starTurns | 1.5 | 0 / 4 / .25 | 1.50 圈 | 实时 |
+| 金色骨架粒子 / ribbon | 1 | 0 / 2 / .05 | 1.00× | 实时 |
+| 骨架暖黄光晕 / halo | .7 | 0 / 2.5 / .05 | 0.70× | 实时；默认仅成树与散开时发光，勾选 `haloAlways`（默认 false）始终发光 |
+| 左右烟花数量 / fireworks | 6 | 0 / 8 / 1 | 6 组 | 实时，0 关闭 |
+
+- 控件 ID 使用 `slider-build-` 前缀；`buildControlSpecs` 描述范围、单位与小数位，读数由 `data-unit` / `data-digits` 格式化。
+- 附“▶ 重播成树动画”（`replayTreeBuild()`）与“恢复成树默认参数”（只重置 `buildDefaults` 六项并同步滑块和读数）。
+- 输入不重建 geometry、不改变模式或照片；仅当前会话有效，刷新恢复默认。
+
 ## 八、雪谷、镜头与降雪
 
 - 程序化多尺度山体，坡度控制岩石与雪覆盖，晨昏时迎光高峰染暖、谷底保持冷色。
@@ -254,7 +298,7 @@ const radius = THREE.MathUtils.clamp(halfH * Math.min(camera.aspect, 1.35) * 1.1
 
 1. 取景与沉浸：镜头预设、视差开关。
 2. 时刻与天气：时刻、天气、风力、降雪参数、极光。
-3. 圣诞树与星河：模式、密度、亮度、六项实时三维空间参数、默认重置、旋转、操作说明。
+3. 圣诞树与星河：模式、密度、亮度、六项实时三维空间参数、默认重置、六项成树动画参数与重播 / 重置、旋转、操作说明。
 4. 祝福与音乐：两行文字、字体、字号、颜色、播放、音量。
 5. 照片与摄像头：上传、管理、摄像头开启与预览显示。
 
@@ -348,6 +392,7 @@ const radius = THREE.MathUtils.clamp(halfH * Math.min(camera.aspect, 1.35) * 1.1
 - 几何合并前统一 indexed / non-indexed 与属性布局，不能把不兼容几何直接 merge。
 - GLSL 避免保留字（例如 `patch`），编译错误必须在浏览器控制台检查。
 - 动画使用 deltaTime、阻尼和限幅，后台恢复不能瞬移；不要把软件渲染截图时长当硬件 FPS。
+- 无头浏览器验证逐帧动画时，用注入的虚拟 `performance.now` 时钟按小步推进并截图，而非依赖软件渲染的真实时间。
 - 自适应分辨率仅响应持续慢帧，避免一次点击就大幅降质；DPR、Composer、粒子投影参数同步。
 - 回收旧材质、geometry、texture、Object URL、媒体流和事件，不销毁仍共享的资源。
 - UI DOM ID 唯一，删除 DOM 同步清理引用；支持 WebGL / CDN 不可用的可见错误。
@@ -359,7 +404,7 @@ const radius = THREE.MathUtils.clamp(halfH * Math.min(camera.aspect, 1.35) * 1.1
 2. **建立状态与 UI**：先区分 TREE/SCATTER/FOCUS、镜头、环境、开场和输入所有权。
 3. **生成核心场景**：树、装饰、四臂星河、雪谷、世界降雪与照片独立层。
 4. **实现连续动画**：散开、聚合、中断恢复、树顶星、慢转、镜头和老人麋鹿。
-5. **实现开场**：真实阶段进度、程序化信封、后期预热、点亮交接、跳过/减少动态效果。
+5. **实现开场**：真实阶段进度、程序化信封、后期预热、自上而下星尘成树、两侧烟花与镜头配合、跳过/减少动态效果。
 6. **接入交互与存储**：鼠标、键盘、手势状态机、媒体上传、错误降级。
 7. **实际验证后交付**：能运行不等于已验证；报告已测内容及未测限制，不虚构摄像头测试。
 
@@ -367,6 +412,9 @@ const radius = THREE.MathUtils.clamp(halfH * Math.min(camera.aspect, 1.35) * 1.1
 
 - [ ] 完整 HTML，模块语法正确，无省略占位、重复 DOM ID、控制台或 shader 错误。
 - [ ] 正常开场、跳过、减少动态效果、慢网络/失败路径不会永久遮住页面。
+- [ ] 星尘先凝成五角星再溶现实体星并持续旋转；金色骨架粒子与灯带前沿同步自上而下；松枝由顶至根融合；装饰、礼物、麋鹿依序落定。
+- [ ] 烟花在树两侧且完整入画，镜头后拉上扬后平滑落到主取景；跳过 / 减少动态效果时不放烟花、直接显示完整树。
+- [ ] 成树六项控件默认读数正确；重播、恢复默认可用；成树结束后散开 / 聚合与未改动前一致。
 - [ ] 最大默认密度、字体、字号、雪花、亮度与对应控件一致。
 - [ ] 四臂星辰随时间旋转；聚合连续；中断不跳变；未改成用户未要求的环带。
 - [ ] 星辰在树前后均有分布，正面/侧面投影不同，不退回镜头平面；六项空间控件与默认读数一致。
