@@ -988,9 +988,9 @@
           <article class="gesture-card">
             <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">☝️</span></div>
             <div class="gesture-copy">
-              <strong>旋转与聚合</strong>
+              <strong>单指绘心与旋转</strong>
               <span>拖动画面旋转圣诞树</span>
-              <span><em>Space</em> 聚合 · <em>Z</em> 星河梦境</span>
+              <span>星河中伸出一根手指绘制粒子心形</span>
             </div>
           </article>
           <article class="gesture-card">
@@ -5378,7 +5378,7 @@ void main() {
                 let starParticles, ribbonStream, ribbonArc, fireworkPoints, fireworkStarts=[], spiralHalo, haloLevel=0;
                 let particleTreePoints=null,particleTreeProgress=0,particleTreeVisibility=0,particleTreeEnabled=false,particleTreeColor='#f4c9ff';
                 const particleGather={age:0,amount:0};let photoFade=1,photoOpacityApplied=1;
-                const handWand={active:false,target:new THREE.Vector3(),velocity:new THREE.Vector3(),direction:new THREE.Vector3(-1,0,0),lastTarget:new THREE.Vector3(),lastAt:0,strength:0};
+                const handWand={active:false,target:new THREE.Vector3(),velocity:new THREE.Vector3(),direction:new THREE.Vector3(-1,0,0),lastTarget:new THREE.Vector3(),lastAt:0,lastColorAt:0,strength:0,color:new THREE.Color('#ff69b4')};
                 const particleTreeColorValue=new THREE.Color(particleTreeColor),skeletonGlowBaseColor=new THREE.Color(1,.76,.3);
                 const ribbonBaseColor=new THREE.Color(0xffbb32).multiplyScalar(1.35);
                 // Opening tree-build animation. Defaults are the accepted look.
@@ -6627,6 +6627,7 @@ void main() {
                     u.uWandTarget.value.lerp(handWand.target,1-Math.exp(-dt*12));
                     u.uWandVelocity.value.lerp(handWand.velocity,1-Math.exp(-dt*8));
                     u.uWandDirection.value.lerp(handWand.direction,1-Math.exp(-dt*6)).normalize();
+                    u.uHeartColor.value.copy(handWand.color);
                   }
                   handWand.velocity.multiplyScalar(Math.exp(-dt*3));
                   if(particleTreePoints) {
@@ -7220,11 +7221,11 @@ void main() {
                     for(const side of [-1,1])for(let j=0;j<34;j++){const ph=j/34*TAU;put(side*(.2+.18*Math.cos(ph)),h/2+.15+.13*Math.sin(ph),.06*Math.sin(ph*2),.1,ribbonColor);}
                     for(let j=0;j<8;j++)put((rand()-.5)*.12,h/2+.06,(rand()-.5)*.12,.11,ribbonColor);
                   }
-                  const uniforms={uTime:{value:0},uProgress:{value:0},uVisibility:{value:0},uBuild:{value:buildUniform.value},uOrbit:{value:0},uOrbitBase:{value:0},uGather:{value:0},uFront:{value:-20},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uWandDirection:{value:new THREE.Vector3(-1,0,0)},uColor:{value:new THREE.Color(particleTreeColor)},
+                  const uniforms={uTime:{value:0},uProgress:{value:0},uVisibility:{value:0},uBuild:{value:buildUniform.value},uOrbit:{value:0},uOrbitBase:{value:0},uGather:{value:0},uFront:{value:-20},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uWandDirection:{value:new THREE.Vector3(-1,0,0)},uHeartColor:{value:new THREE.Color('#ff69b4')},uColor:{value:new THREE.Color(particleTreeColor)},
                     uProjection:{value:window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))},uPixelRatio:{value:renderer.getPixelRatio()}};
                   // Per-particle staggered progress; cylindrical interpolation turns every path into a rising/landing spiral.
                   const vertexShader=`attribute vec4 aScatter;attribute vec3 aColor;attribute vec4 aMeta;attribute float aSeed;attribute float aSize;attribute float aLanding;
-                    uniform float uTime;uniform float uProgress;uniform float uVisibility;uniform float uBuild;uniform float uOrbit;uniform float uOrbitBase;uniform float uGather;uniform float uFront;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform vec3 uWandDirection;uniform float uProjection;uniform float uPixelRatio;uniform vec3 uColor;
+                    uniform float uTime;uniform float uProgress;uniform float uVisibility;uniform float uBuild;uniform float uOrbit;uniform float uOrbitBase;uniform float uGather;uniform float uFront;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform vec3 uWandDirection;uniform vec3 uHeartColor;uniform float uProjection;uniform float uPixelRatio;uniform vec3 uColor;
                     varying vec3 vColor;varying float vAlpha;varying float vSeed;
                     void main(){
                       float grow=smoothstep(aLanding,aLanding+.14,uBuild);
@@ -7244,16 +7245,18 @@ void main() {
                       vec3 side=normalize(cross(wandDirection,guide)),lift=normalize(cross(side,wandDirection));
                       float tailT=fract(aSeed*13.37),speed=smoothstep(.5,6.5,length(uWandVelocity));
                       float randA=fract(aSeed*5.17),randB=fract(aSeed*11.73),randC=fract(aSeed*23.91);
-                      float sphereY=randA*2.-1.,sphereAngle=randB*6.2831853+uTime*.24;
-                      float sphereRadius=.35+pow(randC,.72)*1.25;
-                      vec3 sphereDirection=wandDirection*sphereY+(side*cos(sphereAngle)+lift*sin(sphereAngle))*sqrt(max(0.,1.-sphereY*sphereY));
+                      float heartAngle=randA*6.2831853,heartSin=sin(heartAngle),heartCos=cos(heartAngle);
+                      float heartX=16.*heartSin*heartSin*heartSin;
+                      float heartY=13.*heartCos-5.*cos(2.*heartAngle)-2.*cos(3.*heartAngle)-cos(4.*heartAngle);
+                      vec3 heartOffset=vec3(heartX*.7+(randC-.5)*.8,(heartY+6.)*.72+(randB-.5)*.8,(randA-.5)*1.2);
                       float trailPhase=tailT*6.2831853+uTime*(.42+speed*.4)+randB*1.3;
                       float trailRadius=(.25+tailT*1.8)*(.5+randC*.8);
                       vec3 trailOffset=-wandDirection*(tailT*8.5*speed);
                       trailOffset+=side*(sin(trailPhase)*tailT*1.25+cos(trailPhase)*trailRadius+(randA-.5)*trailRadius*.45);
                       trailOffset+=lift*(cos(trailPhase*.82+1.)*tailT*.9+sin(trailPhase)*trailRadius+(randC-.5)*trailRadius*.55);
                       trailOffset+=wandDirection*(randA-.5)*tailT*.8;
-                      vec3 wandOffset=mix(sphereDirection*sphereRadius,trailOffset,speed);
+                      float trailParticle=step(.73,randC);
+                      vec3 wandOffset=mix(heartOffset,trailOffset,speed*trailParticle);
                       p=mix(p,uWandTarget+wandOffset,wandInfluence);
                       vec4 view=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*view;
                       float twinkle=.55+.45*pow(.5+.5*sin(uTime*(1.5+fract(aSeed*7.3)*1.6)+aSeed*11.),5.);
@@ -7267,13 +7270,13 @@ void main() {
                       float flight=uGather*arc*.6;
                       gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-view.z)*(.8+twinkle*.3)*(1.+.4*arc)*(1.+.45*uProgress*step(.5,g))*(1.+band*.9)*mix(1.,mix(1.12,.62,tailT*speed),wandInfluence),1.,MAX_SIZE);
                       float lum=dot(aColor,vec3(.299,.587,.114));
-                      vColor=mix(mix(mix(aColor,uColor*(.45+.75*lum),aMeta.w),vec3(1.,.93,.78),clamp(band*.65,0.,.65)),vec3(1.,.82,.58),wandInfluence*.28);
+                      vColor=mix(mix(mix(aColor,uColor*(.45+.75*lum),aMeta.w),vec3(1.,.93,.78),clamp(band*.65,0.,.65)),uHeartColor,wandInfluence);
                       // Resting tree is lifted brighter; the open galaxy stays at its former level.
                       float rest=g<.5?mix(1.4,1.,uProgress):1.;
                       #ifdef SOLID
                       vColor*=1.+band*.6;band*=.25;trail=0.;
                       #endif
-                      float wandGlow=mix(.16,mix(.22,.035,tailT),speed);
+                      float wandGlow=mix(1.,mix(.9,.2,tailT),speed*trailParticle);
                       vAlpha=uVisibility*grow*twinkle*emphasis*rest*(1.+band*2.4+trail+flight)*mix(1.,wandGlow*(.72+.28*fract(aSeed*29.31)),wandInfluence);vSeed=aSeed;}`;
                   const glowFragment=`varying vec3 vColor;varying float vAlpha;varying float vSeed;
                     void main(){vec2 q=gl_PointCoord-.5;float r2=dot(q,q);if(r2>.25)discard;
@@ -7579,10 +7582,10 @@ void main() {
                     cc.push(...(i%11<6?[1,.83,.55]:i%11<9?[.59,.84,1.]:[.91,.63,1.]));
                   }
                   const g=geometry(positions,ss,sz,cc);g.setAttribute('aOrbit',new THREE.Float32BufferAttribute(orbit,4));
-                  const u={...uniforms(),uBuild:buildUniform,uBuildSwirl:{value:buildDefaults.swirl},uDream:{value:0},uLeaf:{value:1},uReturn:returnUniform,uReturning:returnFlag,uLeafStart:returnLeafStart,uReturnFrom:{value:1},uBurst:{value:0},uOrbit:{value:0},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uWandDirection:{value:new THREE.Vector3(-1,0,0)},uRadius:{value:22},uBrightness:{value:1},uRandomness:{value:galaxySettings.randomness},uTilt:{value:galaxySettings.tilt},uRoll:{value:galaxySettings.roll},uThickness:{value:galaxySettings.thickness},uDepthScale:{value:galaxySettings.depth}};
+                  const u={...uniforms(),uBuild:buildUniform,uBuildSwirl:{value:buildDefaults.swirl},uDream:{value:0},uLeaf:{value:1},uReturn:returnUniform,uReturning:returnFlag,uLeafStart:returnLeafStart,uReturnFrom:{value:1},uBurst:{value:0},uOrbit:{value:0},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uWandDirection:{value:new THREE.Vector3(-1,0,0)},uHeartColor:{value:new THREE.Color('#ff69b4')},uRadius:{value:22},uBrightness:{value:1},uRandomness:{value:galaxySettings.randomness},uTilt:{value:galaxySettings.tilt},uRoll:{value:galaxySettings.roll},uThickness:{value:galaxySettings.thickness},uDepthScale:{value:galaxySettings.depth}};
                   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,fragmentShader:sparkleFragment,
                     vertexShader:`attribute float aSeed;attribute float aSize;attribute vec3 aColor;attribute vec4 aOrbit;
-                      uniform float uTime;uniform float uDream;uniform float uLeaf;uniform float uBurst;uniform float uOrbit;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform vec3 uWandDirection;uniform float uProjection;uniform float uPixelRatio;uniform float uRadius;uniform float uBrightness;
+                      uniform float uTime;uniform float uDream;uniform float uLeaf;uniform float uBurst;uniform float uOrbit;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform vec3 uWandDirection;uniform vec3 uHeartColor;uniform float uProjection;uniform float uPixelRatio;uniform float uRadius;uniform float uBrightness;
                       uniform float uRandomness;uniform float uTilt;uniform float uRoll;uniform float uThickness;uniform float uDepthScale;
                       uniform float uReturn;uniform float uReturning;uniform float uReturnFrom;uniform float uLeafStart;uniform float uBuild;uniform float uBuildSwirl;
                       varying vec3 vColor;varying float vAlpha;varying float vSeed;varying float vGlint;
@@ -7632,22 +7635,24 @@ void main() {
                       vec3 side=normalize(cross(wandDirection,guide)),lift=normalize(cross(side,wandDirection));
                       float tailT=fract(aSeed*13.37),speed=smoothstep(.5,6.5,length(uWandVelocity));
                       float randA=fract(aSeed*5.17),randB=fract(aSeed*11.73),randC=fract(aSeed*23.91);
-                      float sphereY=randA*2.-1.,sphereAngle=randB*6.2831853+uTime*.24;
-                      float sphereRadius=.35+pow(randC,.72)*1.25;
-                      vec3 sphereDirection=wandDirection*sphereY+(side*cos(sphereAngle)+lift*sin(sphereAngle))*sqrt(max(0.,1.-sphereY*sphereY));
+                      float heartAngle=randA*6.2831853,heartSin=sin(heartAngle),heartCos=cos(heartAngle);
+                      float heartX=16.*heartSin*heartSin*heartSin;
+                      float heartY=13.*heartCos-5.*cos(2.*heartAngle)-2.*cos(3.*heartAngle)-cos(4.*heartAngle);
+                      vec3 heartOffset=vec3(heartX*.7+(randC-.5)*.8,(heartY+6.)*.72+(randB-.5)*.8,(randA-.5)*1.2);
                       float trailPhase=tailT*6.2831853+uTime*(.42+speed*.4)+randB*1.3;
                       float trailRadius=(.25+tailT*1.8)*(.5+randC*.8);
                       vec3 trailOffset=-wandDirection*(tailT*8.5*speed);
                       trailOffset+=side*(sin(trailPhase)*tailT*1.25+cos(trailPhase)*trailRadius+(randA-.5)*trailRadius*.45);
                       trailOffset+=lift*(cos(trailPhase*.82+1.)*tailT*.9+sin(trailPhase)*trailRadius+(randC-.5)*trailRadius*.55);
                       trailOffset+=wandDirection*(randA-.5)*tailT*.8;
-                      vec3 wandOffset=mix(sphereDirection*sphereRadius,trailOffset,speed);
+                      float trailParticle=step(.73,randC);
+                      vec3 wandOffset=mix(heartOffset,trailOffset,speed*trailParticle);
                       vec4 wand=modelViewMatrix*vec4(uWandTarget+wandOffset,1.);
                       p=mix(p,wand,wandInfluence);gl_Position=projectionMatrix*p;
                       float wave=sparkleWave(uTime,aSeed);vGlint=pow(wave,8.);float accent=step(.91,fract(aSeed*17.17));
                       gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+uDream*.3)*(1.+accent*vGlint*.35)*mix(1.,mix(1.12,.62,tailT*speed),wandInfluence),1.,20.);
-                      float wandGlow=mix(.16,mix(.22,.035,tailT),speed);
-                      vColor=mix(aColor,vec3(1.,.82,.58),wandInfluence*.28);vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8)*mix(1.,wandGlow*(.72+.28*fract(aSeed*29.31)),wandInfluence);}`});
+                      float wandGlow=mix(1.,mix(.9,.2,tailT),speed*trailParticle);
+                      vColor=mix(aColor,uHeartColor,wandInfluence);vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8)*mix(1.,wandGlow*(.72+.28*fract(aSeed*29.31)),wandInfluence);}`});
                   galaxyPoints=new THREE.Points(g,m);galaxyPoints.name='dream-galaxy';galaxyPoints.frustumCulled=false;mainGroup.add(galaxyPoints);
                   createDreamGifts();
                   updateParticleTreeSkeletonColor();
@@ -8001,8 +8006,10 @@ void main() {
                 const gesture={pinch:false,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0};
                 const wandNdc=new THREE.Vector2(),wandForward=new THREE.Vector3(),wandCameraPosition=new THREE.Vector3(),wandPlanePoint=new THREE.Vector3(),wandToPlane=new THREE.Vector3(),wandLocalTarget=new THREE.Vector3();
                 function updateHandWand(active,x,y,now) {
+                  const wasActive=handWand.active;
                   handWand.active=active;
                   if(!active){handWand.lastAt=0;return;}
+                  if(!wasActive){handWand.color.set('#ff69b4');handWand.lastColorAt=0;}
                   camera.updateMatrixWorld(true);
                   wandCameraPosition.setFromMatrixPosition(camera.matrixWorld);
                   camera.getWorldDirection(wandForward);
@@ -8019,6 +8026,10 @@ void main() {
                   if(handWand.lastAt&&now>handWand.lastAt) {
                     handWand.velocity.subVectors(wandLocalTarget,handWand.lastTarget).multiplyScalar(1000/Math.max(16,now-handWand.lastAt)).clampLength(0,20);
                     if(handWand.velocity.lengthSq()>.04)handWand.direction.copy(handWand.velocity).normalize();
+                    if(handWand.velocity.length()>.5&&now-handWand.lastColorAt>180) {
+                      handWand.color.setHSL(Math.random(),.75+Math.random()*.25,.5+Math.random()*.2);
+                      handWand.lastColorAt=now;
+                    }
                   } else handWand.velocity.set(0,0,0);
                   handWand.target.copy(wandLocalTarget);
                   handWand.lastTarget.copy(wandLocalTarget);
@@ -8055,13 +8066,18 @@ void main() {
                   else if(gesture.pinch&&!gesture.releaseSince)gesture.releaseSince=now;
                   const pinch=closed||(gesture.pinch&&now-gesture.releaseSince<100);
                   if(ratio<.85&&indexReaching)gesture.protectUntil=now+900;
-                  const x=(1-lm[8].x)*window.innerWidth,y=lm[8].y*window.innerHeight;
+                  let x=(1-lm[8].x)*window.innerWidth,y=lm[8].y*window.innerHeight;
                   const px=(1-lm[9].x)*window.innerWidth,py=lm[9].y*window.innerHeight;
                   STATE.hand.detected=true;STATE.hand.x=1-lm[9].x*2;STATE.hand.y=lm[9].y*2-1;
                   cursor.classList.remove('hidden');cursor.classList.toggle('pinching',pinch);cursor.style.left=x+'px';cursor.style.top=y+'px';
                   const fingers=[[8,6],[12,10],[16,14],[20,18]].map(([tip,joint])=>distance(lm[tip],lm[0])>distance(lm[joint],lm[0])*1.15);
                   const extended=fingers.filter(Boolean).length;
-                  const wand=STATE.mode==='SCATTER'&&fingers[0]&&!fingers[1]&&!fingers[2]&&!fingers[3];
+                  const wand=STATE.mode==='SCATTER'&&extended===1;
+                  if(wand) {
+                    const fingertip=[8,12,16,20][fingers.findIndex(Boolean)];
+                    x=(1-lm[fingertip].x)*window.innerWidth;y=lm[fingertip].y*window.innerHeight;
+                    cursor.style.left=x+'px';cursor.style.top=y+'px';
+                  }
                   updateHandWand(wand,x,y,now);
                   const v=fingers[0]&&fingers[1]&&!fingers[2]&&!fingers[3]&&distance(lm[8],lm[12])/palmSize>.35;
                   const thumbFolded=distance(lm[4],lm[9])/palmSize<1.35;
@@ -8095,7 +8111,7 @@ void main() {
                   }else{gesture.lastX=null;gesture.lastY=null;}
                   const hover=pinch?gesture.target:STATE.mode==='TREE'?null:handPhotoAt(x/window.innerWidth*2-1,1-y/window.innerHeight*2);
                   if(!pinch&&hover){gesture.hover=hover;gesture.hoverTime=now;}
-                  cursor.textContent=wand?'魔法棒':kind==='rotate'?'旋转':kind==='open'?'散开':kind==='fist'?'聚合':STATE.mode==='TREE'?'先张掌':hover?(hover===STATE.focusTarget?'下一张':'选照片'):STATE.mode==='FOCUS'?'返回星河':'选照片';
+                  cursor.textContent=wand?'绘心':kind==='rotate'?'旋转':kind==='open'?'散开':kind==='fist'?'聚合':STATE.mode==='TREE'?'先张掌':hover?(hover===STATE.focusTarget?'下一张':'选照片'):STATE.mode==='FOCUS'?'返回星河':'选照片';
                   gesture.pinch=pinch;
                 }
                 window.addEventListener('pagehide',()=>{cameraStream?.getTracks().forEach(t=>t.stop());cancelAnimationFrame(webcamFrame);handLandmarker?.close();handLandmarker=null;});
