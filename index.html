@@ -5378,7 +5378,7 @@ void main() {
                 let starParticles, ribbonStream, ribbonArc, fireworkPoints, fireworkStarts=[], spiralHalo, haloLevel=0;
                 let particleTreePoints=null,particleTreeProgress=0,particleTreeVisibility=0,particleTreeEnabled=false,particleTreeColor='#f4c9ff';
                 const particleGather={age:0,amount:0};let photoFade=1,photoOpacityApplied=1;
-                const handWand={active:false,target:new THREE.Vector3(),velocity:new THREE.Vector3(),lastTarget:new THREE.Vector3(),lastAt:0,strength:0};
+                const handWand={active:false,target:new THREE.Vector3(),velocity:new THREE.Vector3(),direction:new THREE.Vector3(-1,0,0),lastTarget:new THREE.Vector3(),lastAt:0,strength:0};
                 const particleTreeColorValue=new THREE.Color(particleTreeColor),skeletonGlowBaseColor=new THREE.Color(1,.76,.3);
                 const ribbonBaseColor=new THREE.Color(0xffbb32).multiplyScalar(1.35);
                 // Opening tree-build animation. Defaults are the accepted look.
@@ -6626,6 +6626,7 @@ void main() {
                     u.uWand.value=handWand.strength;
                     u.uWandTarget.value.lerp(handWand.target,1-Math.exp(-dt*12));
                     u.uWandVelocity.value.lerp(handWand.velocity,1-Math.exp(-dt*8));
+                    u.uWandDirection.value.lerp(handWand.direction,1-Math.exp(-dt*6)).normalize();
                   }
                   handWand.velocity.multiplyScalar(Math.exp(-dt*3));
                   if(particleTreePoints) {
@@ -7219,11 +7220,11 @@ void main() {
                     for(const side of [-1,1])for(let j=0;j<34;j++){const ph=j/34*TAU;put(side*(.2+.18*Math.cos(ph)),h/2+.15+.13*Math.sin(ph),.06*Math.sin(ph*2),.1,ribbonColor);}
                     for(let j=0;j<8;j++)put((rand()-.5)*.12,h/2+.06,(rand()-.5)*.12,.11,ribbonColor);
                   }
-                  const uniforms={uTime:{value:0},uProgress:{value:0},uVisibility:{value:0},uBuild:{value:buildUniform.value},uOrbit:{value:0},uOrbitBase:{value:0},uGather:{value:0},uFront:{value:-20},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uColor:{value:new THREE.Color(particleTreeColor)},
+                  const uniforms={uTime:{value:0},uProgress:{value:0},uVisibility:{value:0},uBuild:{value:buildUniform.value},uOrbit:{value:0},uOrbitBase:{value:0},uGather:{value:0},uFront:{value:-20},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uWandDirection:{value:new THREE.Vector3(-1,0,0)},uColor:{value:new THREE.Color(particleTreeColor)},
                     uProjection:{value:window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))},uPixelRatio:{value:renderer.getPixelRatio()}};
                   // Per-particle staggered progress; cylindrical interpolation turns every path into a rising/landing spiral.
                   const vertexShader=`attribute vec4 aScatter;attribute vec3 aColor;attribute vec4 aMeta;attribute float aSeed;attribute float aSize;attribute float aLanding;
-                    uniform float uTime;uniform float uProgress;uniform float uVisibility;uniform float uBuild;uniform float uOrbit;uniform float uOrbitBase;uniform float uGather;uniform float uFront;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform float uProjection;uniform float uPixelRatio;uniform vec3 uColor;
+                    uniform float uTime;uniform float uProgress;uniform float uVisibility;uniform float uBuild;uniform float uOrbit;uniform float uOrbitBase;uniform float uGather;uniform float uFront;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform vec3 uWandDirection;uniform float uProjection;uniform float uPixelRatio;uniform vec3 uColor;
                     varying vec3 vColor;varying float vAlpha;varying float vSeed;
                     void main(){
                       float grow=smoothstep(aLanding,aLanding+.14,uBuild);
@@ -7238,10 +7239,16 @@ void main() {
                       p+=vec3(sin(aSeed*5.+uTime*1.1),cos(aSeed*7.+uTime*.9),sin(aSeed*3.+uTime*1.3))*(.012+.07*k);
                       p.y+=(1.-grow)*1.4;
                       float wandInfluence=uWand*smoothstep(.12,.52,uProgress);
-                      float wandPhase=aSeed*6.2831853;
-                      vec3 wandOffset=vec3(cos(wandPhase),sin(wandPhase*1.7),sin(wandPhase*2.3))*(.35+fract(aSeed*7.13)*1.25);
-                      wandOffset-=uWandVelocity*min(length(uWandVelocity)*.035,.8)*(.35+fract(aSeed*3.7)*.65);
-                      wandOffset+=vec3(sin(uTime*2.4+wandPhase),cos(uTime*2.+wandPhase*1.3),sin(uTime*1.8+wandPhase*2.1))*.12;
+                      vec3 wandDirection=normalize(uWandDirection);
+                      vec3 guide=abs(wandDirection.y)<.92?vec3(0.,1.,0.):vec3(1.,0.,0.);
+                      vec3 side=normalize(cross(wandDirection,guide)),lift=normalize(cross(side,wandDirection));
+                      float tailT=fract(aSeed*13.37),tailPhase=tailT*12.5663706+uTime*1.15+aSeed*2.1;
+                      float tailLength=mix(8.,23.,smoothstep(1.,11.,length(uWandVelocity)));
+                      float width=.18+tailT*1.15;
+                      vec3 wandOffset=-wandDirection*(tailT*tailLength);
+                      wandOffset+=side*(sin(tailPhase)*width+(fract(aSeed*3.17)-.5)*tailT*.8);
+                      wandOffset+=lift*(cos(tailPhase*.82)*(.16+tailT*.72)+(fract(aSeed*7.91)-.5)*tailT*.55);
+                      wandOffset+=wandDirection*(fract(aSeed*5.73)-.5)*.45;
                       p=mix(p,uWandTarget+wandOffset,wandInfluence);
                       vec4 view=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*view;
                       float twinkle=.55+.45*pow(.5+.5*sin(uTime*(1.5+fract(aSeed*7.3)*1.6)+aSeed*11.),5.);
@@ -7253,7 +7260,7 @@ void main() {
                       // Fusion front: a band of warm light climbing the tree, leaving a fading afterglow on what has landed.
                       float d=h.y-uFront,band=uGather*exp(-d*d*.7),trail=uGather*(1.-step(0.,d))*exp(d*.45)*.45;
                       float flight=uGather*arc*.6;
-                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-view.z)*(.8+twinkle*.3)*(1.+.4*arc)*(1.+.45*uProgress*step(.5,g))*(1.+band*.9),1.,MAX_SIZE);
+                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-view.z)*(.8+twinkle*.3)*(1.+.4*arc)*(1.+.45*uProgress*step(.5,g))*(1.+band*.9)*mix(1.,.76,wandInfluence),1.,MAX_SIZE);
                       float lum=dot(aColor,vec3(.299,.587,.114));
                       vColor=mix(mix(aColor,uColor*(.45+.75*lum),aMeta.w),vec3(1.,.93,.78),clamp(band*.65,0.,.65));
                       // Resting tree is lifted brighter; the open galaxy stays at its former level.
@@ -7261,7 +7268,7 @@ void main() {
                       #ifdef SOLID
                       vColor*=1.+band*.6;band*=.25;trail=0.;
                       #endif
-                      vAlpha=uVisibility*grow*twinkle*emphasis*rest*(1.+band*2.4+trail+flight);vSeed=aSeed;}`;
+                      vAlpha=uVisibility*grow*twinkle*emphasis*rest*(1.+band*2.4+trail+flight)*mix(1.,.2+.17*(1.-tailT),wandInfluence);vSeed=aSeed;}`;
                   const glowFragment=`varying vec3 vColor;varying float vAlpha;varying float vSeed;
                     void main(){vec2 q=gl_PointCoord-.5;float r2=dot(q,q);if(r2>.25)discard;
                       float core=exp(-r2*58.),halo=exp(-r2*13.)*.32;
@@ -7566,10 +7573,10 @@ void main() {
                     cc.push(...(i%11<6?[1,.83,.55]:i%11<9?[.59,.84,1.]:[.91,.63,1.]));
                   }
                   const g=geometry(positions,ss,sz,cc);g.setAttribute('aOrbit',new THREE.Float32BufferAttribute(orbit,4));
-                  const u={...uniforms(),uBuild:buildUniform,uBuildSwirl:{value:buildDefaults.swirl},uDream:{value:0},uLeaf:{value:1},uReturn:returnUniform,uReturning:returnFlag,uLeafStart:returnLeafStart,uReturnFrom:{value:1},uBurst:{value:0},uOrbit:{value:0},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uRadius:{value:22},uBrightness:{value:1},uRandomness:{value:galaxySettings.randomness},uTilt:{value:galaxySettings.tilt},uRoll:{value:galaxySettings.roll},uThickness:{value:galaxySettings.thickness},uDepthScale:{value:galaxySettings.depth}};
+                  const u={...uniforms(),uBuild:buildUniform,uBuildSwirl:{value:buildDefaults.swirl},uDream:{value:0},uLeaf:{value:1},uReturn:returnUniform,uReturning:returnFlag,uLeafStart:returnLeafStart,uReturnFrom:{value:1},uBurst:{value:0},uOrbit:{value:0},uWand:{value:0},uWandTarget:{value:new THREE.Vector3()},uWandVelocity:{value:new THREE.Vector3()},uWandDirection:{value:new THREE.Vector3(-1,0,0)},uRadius:{value:22},uBrightness:{value:1},uRandomness:{value:galaxySettings.randomness},uTilt:{value:galaxySettings.tilt},uRoll:{value:galaxySettings.roll},uThickness:{value:galaxySettings.thickness},uDepthScale:{value:galaxySettings.depth}};
                   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,fragmentShader:sparkleFragment,
                     vertexShader:`attribute float aSeed;attribute float aSize;attribute vec3 aColor;attribute vec4 aOrbit;
-                      uniform float uTime;uniform float uDream;uniform float uLeaf;uniform float uBurst;uniform float uOrbit;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform float uProjection;uniform float uPixelRatio;uniform float uRadius;uniform float uBrightness;
+                      uniform float uTime;uniform float uDream;uniform float uLeaf;uniform float uBurst;uniform float uOrbit;uniform float uWand;uniform vec3 uWandTarget;uniform vec3 uWandVelocity;uniform vec3 uWandDirection;uniform float uProjection;uniform float uPixelRatio;uniform float uRadius;uniform float uBrightness;
                       uniform float uRandomness;uniform float uTilt;uniform float uRoll;uniform float uThickness;uniform float uDepthScale;
                       uniform float uReturn;uniform float uReturning;uniform float uReturnFrom;uniform float uLeafStart;uniform float uBuild;uniform float uBuildSwirl;
                       varying vec3 vColor;varying float vAlpha;varying float vSeed;varying float vGlint;
@@ -7614,15 +7621,21 @@ void main() {
                       float impulse=sin(travel*3.14159265)*(1.-travel)*.38*uBurst;
                       p.xyz+=(away.xyz-home.xyz)*impulse;
                       float wandInfluence=uWand*uDream;
-                      float wandPhase=aSeed*6.2831853;
-                      vec3 wandOffset=vec3(cos(wandPhase),sin(wandPhase*1.7),sin(wandPhase*2.3))*(.35+fract(aSeed*7.13)*1.25);
-                      wandOffset-=uWandVelocity*min(length(uWandVelocity)*.035,.8)*(.35+fract(aSeed*3.7)*.65);
-                      wandOffset+=vec3(sin(uTime*2.4+wandPhase),cos(uTime*2.+wandPhase*1.3),sin(uTime*1.8+wandPhase*2.1))*.12;
+                      vec3 wandDirection=normalize(uWandDirection);
+                      vec3 guide=abs(wandDirection.y)<.92?vec3(0.,1.,0.):vec3(1.,0.,0.);
+                      vec3 side=normalize(cross(wandDirection,guide)),lift=normalize(cross(side,wandDirection));
+                      float tailT=fract(aSeed*13.37),tailPhase=tailT*12.5663706+uTime*1.15+aSeed*2.1;
+                      float tailLength=mix(8.,23.,smoothstep(1.,11.,length(uWandVelocity)));
+                      float width=.18+tailT*1.15;
+                      vec3 wandOffset=-wandDirection*(tailT*tailLength);
+                      wandOffset+=side*(sin(tailPhase)*width+(fract(aSeed*3.17)-.5)*tailT*.8);
+                      wandOffset+=lift*(cos(tailPhase*.82)*(.16+tailT*.72)+(fract(aSeed*7.91)-.5)*tailT*.55);
+                      wandOffset+=wandDirection*(fract(aSeed*5.73)-.5)*.45;
                       vec4 wand=modelViewMatrix*vec4(uWandTarget+wandOffset,1.);
                       p=mix(p,wand,wandInfluence);gl_Position=projectionMatrix*p;
                       float wave=sparkleWave(uTime,aSeed);vGlint=pow(wave,8.);float accent=step(.91,fract(aSeed*17.17));
-                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+uDream*.3)*(1.+accent*vGlint*.35),1.,20.);
-                      vColor=aColor;vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8);}`});
+                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+uDream*.3)*(1.+accent*vGlint*.35)*mix(1.,.76,wandInfluence),1.,20.);
+                      vColor=aColor;vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8)*mix(1.,.2+.17*(1.-tailT),wandInfluence);}`});
                   galaxyPoints=new THREE.Points(g,m);galaxyPoints.name='dream-galaxy';galaxyPoints.frustumCulled=false;mainGroup.add(galaxyPoints);
                   createDreamGifts();
                   updateParticleTreeSkeletonColor();
@@ -7909,7 +7922,7 @@ void main() {
                 function cameraMessage(text) { const el=document.getElementById('camera-message');el.textContent=text;el.classList.toggle('hidden',!text); }
                 function cameraErrorMessage(error) {
                   if(error?.name==='NotFoundError'||error?.name==='DevicesNotFoundError')return '未检测到可用摄像头\n请连接或启用摄像头后重试';
-                  if(error?.name==='NotAllowedError'||error?.name==='SecurityError')return '摄像头权限未开启\n请在浏览器设置中允许此页面使用摄像头后重试';
+                  if(error?.name==='NotAllowedError'||error?.name==='SecurityError')return '浏览器拒绝了摄像头访问\n请通过 HTTPS 打开页面，并检查浏览器的摄像头权限';
                   if(error?.name==='NotReadableError'||error?.name==='TrackStartError')return '摄像头当前无法读取\n请关闭占用摄像头的其他应用后重试';
                   return `摄像头启动失败（${error?.name||'未知错误'}）\n请检查摄像头连接与浏览器权限后重试`;
                 }
@@ -7924,7 +7937,8 @@ void main() {
                 }
                 async function initMediaPipe() {
                   videoElement=document.getElementById('webcam-video');
-                  if(!navigator.mediaDevices?.getUserMedia){cameraMessage('当前环境不支持摄像头\n仍可使用鼠标、触屏和键盘');return;}
+                  if(window.isSecureContext===false){cameraMessage('摄像头需要安全来源\n请通过 HTTPS 网址打开此页面后重试');return;}
+                  if(!navigator.mediaDevices?.getUserMedia){cameraMessage('当前浏览器未开放摄像头接口\n请使用 HTTPS 页面，并在支持摄像头的浏览器中打开');return;}
                   try {
                     const hasLiveCamera=cameraStream?.getVideoTracks().some(track=>track.readyState==='live');
                     if(!hasLiveCamera)cameraStream=await requestCameraStream();
@@ -7992,6 +8006,7 @@ void main() {
                   mainGroup.worldToLocal(wandLocalTarget);
                   if(handWand.lastAt&&now>handWand.lastAt) {
                     handWand.velocity.subVectors(wandLocalTarget,handWand.lastTarget).multiplyScalar(1000/Math.max(16,now-handWand.lastAt)).clampLength(0,20);
+                    if(handWand.velocity.lengthSq()>.5)handWand.direction.copy(handWand.velocity).normalize();
                   } else handWand.velocity.set(0,0,0);
                   handWand.target.copy(wandLocalTarget);
                   handWand.lastTarget.copy(wandLocalTarget);
