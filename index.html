@@ -7242,13 +7242,14 @@ void main() {
                       vec3 wandDirection=normalize(uWandDirection);
                       vec3 guide=abs(wandDirection.y)<.92?vec3(0.,1.,0.):vec3(1.,0.,0.);
                       vec3 side=normalize(cross(wandDirection,guide)),lift=normalize(cross(side,wandDirection));
-                      float tailT=fract(aSeed*13.37),tailPhase=tailT*12.5663706+uTime*1.15+aSeed*2.1;
-                      float tailLength=mix(8.,23.,smoothstep(1.,11.,length(uWandVelocity)));
-                      float width=.18+tailT*1.15;
+                      float tailT=fract(aSeed*13.37),speed=smoothstep(.7,9.,length(uWandVelocity));
+                      float tailPhase=tailT*6.4+uTime*(.35+speed*.45);
+                      float tailLength=mix(6.5,18.,speed),spread=.12+tailT*(1.25+speed*.35);
+                      float jitterA=fract(aSeed*5.17)-.5,jitterB=fract(aSeed*11.73)-.5;
                       vec3 wandOffset=-wandDirection*(tailT*tailLength);
-                      wandOffset+=side*(sin(tailPhase)*width+(fract(aSeed*3.17)-.5)*tailT*.8);
-                      wandOffset+=lift*(cos(tailPhase*.82)*(.16+tailT*.72)+(fract(aSeed*7.91)-.5)*tailT*.55);
-                      wandOffset+=wandDirection*(fract(aSeed*5.73)-.5)*.45;
+                      wandOffset+=side*(sin(tailPhase)*(.35+tailT*2.1)+sin(tailT*15.+uTime*.8+aSeed*9.)*.26+jitterA*spread*1.65);
+                      wandOffset+=lift*(cos(tailPhase*.83)*(.25+tailT*1.35)+sin(tailT*11.-uTime*.65+aSeed*13.)*.24+jitterB*spread*1.35);
+                      wandOffset+=wandDirection*(jitterA*tailT*1.4+sin(tailPhase*.62)*tailT*.65);
                       p=mix(p,uWandTarget+wandOffset,wandInfluence);
                       vec4 view=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*view;
                       float twinkle=.55+.45*pow(.5+.5*sin(uTime*(1.5+fract(aSeed*7.3)*1.6)+aSeed*11.),5.);
@@ -7260,7 +7261,7 @@ void main() {
                       // Fusion front: a band of warm light climbing the tree, leaving a fading afterglow on what has landed.
                       float d=h.y-uFront,band=uGather*exp(-d*d*.7),trail=uGather*(1.-step(0.,d))*exp(d*.45)*.45;
                       float flight=uGather*arc*.6;
-                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-view.z)*(.8+twinkle*.3)*(1.+.4*arc)*(1.+.45*uProgress*step(.5,g))*(1.+band*.9)*mix(1.,.76,wandInfluence),1.,MAX_SIZE);
+                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-view.z)*(.8+twinkle*.3)*(1.+.4*arc)*(1.+.45*uProgress*step(.5,g))*(1.+band*.9)*mix(1.,mix(1.08,.72,tailT),wandInfluence),1.,MAX_SIZE);
                       float lum=dot(aColor,vec3(.299,.587,.114));
                       vColor=mix(mix(aColor,uColor*(.45+.75*lum),aMeta.w),vec3(1.,.93,.78),clamp(band*.65,0.,.65));
                       // Resting tree is lifted brighter; the open galaxy stays at its former level.
@@ -7268,7 +7269,7 @@ void main() {
                       #ifdef SOLID
                       vColor*=1.+band*.6;band*=.25;trail=0.;
                       #endif
-                      vAlpha=uVisibility*grow*twinkle*emphasis*rest*(1.+band*2.4+trail+flight)*mix(1.,.2+.17*(1.-tailT),wandInfluence);vSeed=aSeed;}`;
+                      vAlpha=uVisibility*grow*twinkle*emphasis*rest*(1.+band*2.4+trail+flight)*mix(1.,.16+.42*(1.-tailT),wandInfluence);vSeed=aSeed;}`;
                   const glowFragment=`varying vec3 vColor;varying float vAlpha;varying float vSeed;
                     void main(){vec2 q=gl_PointCoord-.5;float r2=dot(q,q);if(r2>.25)discard;
                       float core=exp(-r2*58.),halo=exp(-r2*13.)*.32;
@@ -7624,18 +7625,19 @@ void main() {
                       vec3 wandDirection=normalize(uWandDirection);
                       vec3 guide=abs(wandDirection.y)<.92?vec3(0.,1.,0.):vec3(1.,0.,0.);
                       vec3 side=normalize(cross(wandDirection,guide)),lift=normalize(cross(side,wandDirection));
-                      float tailT=fract(aSeed*13.37),tailPhase=tailT*12.5663706+uTime*1.15+aSeed*2.1;
-                      float tailLength=mix(8.,23.,smoothstep(1.,11.,length(uWandVelocity)));
-                      float width=.18+tailT*1.15;
+                      float tailT=fract(aSeed*13.37),speed=smoothstep(.7,9.,length(uWandVelocity));
+                      float tailPhase=tailT*6.4+uTime*(.35+speed*.45);
+                      float tailLength=mix(6.5,18.,speed),spread=.12+tailT*(1.25+speed*.35);
+                      float jitterA=fract(aSeed*5.17)-.5,jitterB=fract(aSeed*11.73)-.5;
                       vec3 wandOffset=-wandDirection*(tailT*tailLength);
-                      wandOffset+=side*(sin(tailPhase)*width+(fract(aSeed*3.17)-.5)*tailT*.8);
-                      wandOffset+=lift*(cos(tailPhase*.82)*(.16+tailT*.72)+(fract(aSeed*7.91)-.5)*tailT*.55);
-                      wandOffset+=wandDirection*(fract(aSeed*5.73)-.5)*.45;
+                      wandOffset+=side*(sin(tailPhase)*(.35+tailT*2.1)+sin(tailT*15.+uTime*.8+aSeed*9.)*.26+jitterA*spread*1.65);
+                      wandOffset+=lift*(cos(tailPhase*.83)*(.25+tailT*1.35)+sin(tailT*11.-uTime*.65+aSeed*13.)*.24+jitterB*spread*1.35);
+                      wandOffset+=wandDirection*(jitterA*tailT*1.4+sin(tailPhase*.62)*tailT*.65);
                       vec4 wand=modelViewMatrix*vec4(uWandTarget+wandOffset,1.);
                       p=mix(p,wand,wandInfluence);gl_Position=projectionMatrix*p;
                       float wave=sparkleWave(uTime,aSeed);vGlint=pow(wave,8.);float accent=step(.91,fract(aSeed*17.17));
-                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+uDream*.3)*(1.+accent*vGlint*.35)*mix(1.,.76,wandInfluence),1.,20.);
-                      vColor=aColor;vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8)*mix(1.,.2+.17*(1.-tailT),wandInfluence);}`});
+                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+uDream*.3)*(1.+accent*vGlint*.35)*mix(1.,mix(1.08,.72,tailT),wandInfluence),1.,20.);
+                      vColor=aColor;vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8)*mix(1.,.16+.42*(1.-tailT),wandInfluence);}`});
                   galaxyPoints=new THREE.Points(g,m);galaxyPoints.name='dream-galaxy';galaxyPoints.frustumCulled=false;mainGroup.add(galaxyPoints);
                   createDreamGifts();
                   updateParticleTreeSkeletonColor();
