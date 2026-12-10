@@ -1,5 +1,26 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
+  <style>
+      .title-line {
+        margin: 0;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        color: #fceea7;
+        text-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+      }
+      #display-subtitle {
+        margin: 12px auto 0;
+        max-width: min(620px, 90vw);
+        line-height: 1.55;
+        white-space: normal;
+        text-align: center;
+        color: #fceea7;
+        text-shadow: 0 0 18px rgba(255, 255, 255, 0.22);
+        transition: all 0.2s ease;
+      }
+  </style>
+</head>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -756,7 +777,8 @@
       .music-url-controls {margin:10px 0 14px;} .music-url-controls > label {display:block;margin-bottom:6px;} .music-url-entry {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;} #music-url {width:100%;min-width:0;font:11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;} #music-url-status {min-height:1.7em;margin:6px 0 0;} #music-url-status[data-state="error"] {color:#f0aaa0;}
       #left-sidebar .particle-scroll-container {max-height:none;overflow:visible;} #left-sidebar .direction-pad {margin:10px auto;width:130px;} #left-sidebar .dir-btn {display:grid;place-items:center;padding:0;}
       #left-sidebar .valley-row {gap:5px;} #left-sidebar .valley-label {display:block;width:100%;margin:10px 0 3px;} #left-sidebar .valley-row input {width:100%;} #valley-status {display:block!important;margin:10px 0;} #valley-description {line-height:1.6;margin:8px 0;}
-      .studio-note {font-size:10px;line-height:1.7;color:#92b2c2;margin:10px 0 0;} .studio-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;} .camera-presets {display:grid;grid-template-columns:repeat(2,1fr);gap:6px;} #shot-status {font-size:10px;letter-spacing:2px;color:#a9d1e2;margin:12px 0;}
+      .studio-note {font-size:10px;line-height:1.7;color:#92b2c2;margin:10px 0 0;} .studio-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+      #export-btn {grid-column:1/-1;} #export-status {grid-column:1/-1;margin:0;} #export-status[data-state="error"] {color:#f0aaa0;} .exported-mode #export-btn,.exported-mode #export-status {display:none;} .camera-presets {display:grid;grid-template-columns:repeat(2,1fr);gap:6px;} #shot-status {font-size:10px;letter-spacing:2px;color:#a9d1e2;margin:12px 0;}
       #top-right-controls {position:fixed;top:20px;right:20px;gap:8px;} #top-right-controls button {background:#12233170;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid #ffffff30;border-radius:14px;color:#e2eff5;padding:10px 14px!important;}
       .studio-footer {padding:10px 20px 20px;font-size:9px;color:#8eaabd;letter-spacing:2px;}
       @media (max-width:700px) {#left-sidebar {left:12px!important;top:84px!important;bottom:12px!important;width:min(310px,calc(100vw - 24px))!important;max-height:calc(100dvh - 96px)!important;} #top-right-controls {right:12px;top:max(12px,env(safe-area-inset-top));} .studio-header {padding:18px;} #interaction-help {display:none;}}
@@ -769,6 +791,10 @@
       @media (max-width:700px) {#top-right-controls {gap:6px;} #top-right-controls button {padding:9px 10px!important;font-size:11px;}}
       #left-sidebar #interaction-help {position:static;display:block;width:auto;max-width:none;margin:14px 0 0;padding:12px;transform:none;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff06;text-align:left;font-size:11px;line-height:1.8;letter-spacing:0;}
       .galaxy-controls {margin-top:16px;padding-top:12px;border-top:1px solid #ffffff20;}
+      .particle-color-presets {display:flex;gap:8px;margin:8px 0 12px;}
+      .particle-color-presets button {width:28px;height:28px;min-height:28px!important;padding:0!important;border-radius:50%!important;border:2px solid #ffffffaa!important;box-shadow:0 0 10px currentColor;}
+      .particle-color-row {display:flex;align-items:center;gap:10px;}
+      .particle-color-row input[type=color] {width:42px!important;height:30px!important;border:1px solid #ffffff55!important;border-radius:8px;padding:3px!important;}
       #title-container {z-index:5;}
       #ui-layer {z-index:40;}
       .galaxy-controls h3 {margin:0 0 8px;font-size:12px;font-weight:600;color:#dceaf3;}
@@ -814,6 +840,10 @@
       #opening-letterbox:before {top:0;} #opening-letterbox:after {bottom:0;} body.opening-handoff #opening-letterbox:before,body.opening-handoff #opening-letterbox:after {height:0;}
       @media(max-width:700px) {.opening-masthead {top:83px;letter-spacing:4px;} #opening-skip {top:18px;right:16px;} .opening-telemetry {bottom:45px;}}
       @media(prefers-reduced-motion:reduce) {#loader,#opening-progress-fill,#opening-letterbox:before,#opening-letterbox:after {transition:none!important;}}
+      /* Shown only if no script ever reports progress (e.g. iOS WeChat/QQ/Files previews run HTML with JavaScript disabled). */
+      #opening-fallback {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,84vw);padding:18px 20px;border:1px solid #ffe0a033;border-radius:16px;background:#0a1424e6;color:#dbe6f1;font:13px/1.7 system-ui;text-align:center;opacity:0;visibility:hidden;animation:opening-fallback-in .6s ease 12s forwards;z-index:3;}
+      #opening-fallback strong {display:block;color:#ffe0a0;font-size:15px;margin-bottom:6px;}
+      @keyframes opening-fallback-in {to {opacity:1;visibility:visible;}}
       #interaction-guide {
         position: fixed; inset: 0; z-index: 110;
         display: grid; place-items: center; padding: 18px;
@@ -945,6 +975,8 @@
       <button id="opening-skip" type="button">跳过开场 →</button>
       <div class="opening-telemetry"><div class="opening-readout"><span id="opening-chapter">01 / THE LETTER</span><span id="opening-percent">0%</span></div><div class="opening-track" role="progressbar" aria-label="场景加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="opening-progress-fill"></div></div><div class="loader-text">正在连接星空…</div></div>
       <div id="opening-live" role="status" aria-live="polite"></div>
+      <div id="opening-fallback" role="alert"><strong>页面一直停在这里？</strong>当前打开方式可能禁止运行脚本（如 iPhone 上微信 / QQ 的文件预览、“文件”App 快速查看）。请点右上角「···」选择「在 Safari 中打开」，或将此 HTML 用 Safari / Chrome 打开、部署为网址后再分享。</div>
+      <noscript><style>#opening-fallback{animation:none;opacity:1;visibility:visible}</style></noscript>
     </div>
     <div id="opening-letterbox" aria-hidden="true"></div>
     <div id="interaction-guide" role="dialog" aria-modal="true" aria-labelledby="interaction-guide-title" aria-describedby="interaction-guide-description">
@@ -999,6 +1031,8 @@
         const fonts=document.createElement('link');fonts.rel='stylesheet';fonts.media='print';
         fonts.href='https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Great+Vibes&family=Monoton&family=Abril+Fatface&family=Ma+Shan+Zheng&display=swap';
         fonts.onload=()=>{fonts.media='all';};document.head.appendChild(fonts);
+        // iOS < 16 lacks roundRect; without it the whole prologue threw and the scene never received its loader API.
+        if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(Array.isArray(r)?r[0]||0:r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};
         const canvas=document.getElementById('opening-canvas'),ctx=canvas.getContext('2d');
         const loader=document.getElementById('loader'),skipButton=document.getElementById('opening-skip');
         const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -1116,7 +1150,8 @@
           const tips=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?19:49;return [Math.cos(a)*r,Math.sin(a)*r];});
           ink.shadowColor='#ffb52b';ink.shadowBlur=13;for(let i=0;i<10;i++){ink.fillStyle=['#fff1ae','#d28b24','#ffe68a','#bd701d'][i%4];ink.beginPath();ink.moveTo(0,0);ink.lineTo(...tips[i]);ink.lineTo(...tips[(i+1)%10]);ink.closePath();ink.fill();}ink.shadowBlur=0;ink.strokeStyle='#fff0b9';ink.lineWidth=1;ink.beginPath();tips.forEach(t=>ink.lineTo(...t));ink.closePath();ink.stroke();ink.restore();
         }
-        bakeLetter();
+        // Decorative only: a canvas failure must never stop the loader API below from being defined.
+        try{bakeLetter();}catch(error){console.warn('Letter texture skipped:',error);ink.setTransform(1,0,0,1,0,0);ink.fillStyle='#e8d5b2';ink.fillRect(0,0,960,600);}
         function texturedTriangle(a,b,c,ta,tb,tc){
           const det=ta.x*(tb.y-tc.y)+tb.x*(tc.y-ta.y)+tc.x*(ta.y-tb.y);if(Math.abs(det)<.001)return;
           const solve=(v1,v2,v3)=>[(v1*(tb.y-tc.y)+v2*(tc.y-ta.y)+v3*(ta.y-tb.y))/det,(v1*(tc.x-tb.x)+v2*(ta.x-tc.x)+v3*(tb.x-ta.x))/det,(v1*(tb.x*tc.y-tc.x*tb.y)+v2*(tc.x*ta.y-ta.x*tc.y)+v3*(ta.x*tb.y-tb.x*ta.y))/det];
@@ -1173,6 +1208,10 @@
           if(dissolve===1&&!envelopeGone){envelopeGone=true;window.dispatchEvent(new Event('wish-envelope-disappeared'));}
           chapter(ready?4:flight<.16?0:flight<.39?1:flight<.68?2:3);
           const percent=Math.floor((ready?1:flight)*100);document.getElementById('opening-percent').textContent=percent+'%';document.getElementById('opening-progress-fill').style.width=percent+'%';loader.querySelector('[role="progressbar"]').setAttribute('aria-valuenow',percent);
+          try{paint(now,seconds,dissolve,aurora);}catch(error){if(!drawWarned){drawWarned=true;console.warn('Opening frame skipped:',error);}ctx.restore?.();}
+        }
+        let drawWarned=false;
+        function paint(now,seconds,dissolve,aurora){
           ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,width,height);
           const sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,'#030611');sky.addColorStop(.55,'#081b30');sky.addColorStop(1,'#07101d');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
           const halo=ctx.createRadialGradient(width*.5,height*.42,0,width*.5,height*.42,height*.6);halo.addColorStop(0,'#396e873b');halo.addColorStop(1,'#03081300');ctx.fillStyle=halo;ctx.fillRect(0,0,width,height);
@@ -1218,7 +1257,7 @@
         skipButton.addEventListener('click',()=>{if(failed){location.reload();return;}skip();});
         function escape(event){if(event.code==='Escape'&&!failed)skip();}addEventListener('keydown',escape);
         window.wishOpening={get skipped(){return skipped||reduced.matches;},get flight(){return flight;},get progress(){return target;},
-          report(value,text){target=Math.max(target,Math.min(.9,value));lastReport=performance.now();document.querySelector('.loader-text').textContent=text;},
+          report(value,text){document.getElementById('opening-fallback')?.remove();target=Math.max(target,Math.min(.9,value));lastReport=performance.now();document.querySelector('.loader-text').textContent=text;},
           get envelopeGone(){return envelopeGone;},
           async prepareReveal(){while(!skipped&&!reduced.matches&&(performance.now()-start<7400||flight<.84))await new Promise(r=>setTimeout(r,80));ready=true;target=1;chapter(4);skipButton.textContent='进入雪夜 →';document.querySelector('.loader-text').textContent='场景已就绪 · 正在点亮圣诞树';},
           reveal(){loader.style.pointerEvents='none';loader.style.opacity='0';},
@@ -1239,6 +1278,7 @@
     <div id="title-container">
       <h1 id="display-line1" class="title-line">Merry</h1>
       <h1 id="display-line2" class="title-line">Christmas</h1>
+      <div id="display-subtitle">圣诞快乐~</div>
     </div>
     <div id="ui-layer">
       <div id="top-right-controls">
@@ -1255,6 +1295,14 @@
               id="input-line2"
               class="input-glass"
               placeholder="第二行文字"
+              oninput="updateTextConfig()"
+              style="margin-top: 2px" />
+            <input
+              type="text"
+              id="input-subtitle"
+              class="input-glass"
+              value="圣诞快乐~"
+              placeholder="副标题文字"
               oninput="updateTextConfig()"
               style="margin-top: 2px" />
           </div>
@@ -1350,7 +1398,8 @@
         <label class="elegant-btn"> + 上传照片 <input type="file" id="file-input" multiple accept="image/*" /> </label
         ><button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button
         ><label class="elegant-btn" id="music-upload-label"> ♫ 背景音乐 <input type="file" id="music-input" accept="audio/*" /> </label
-        ><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button>
+        ><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button
+        ><button class="elegant-btn" id="export-btn" type="button" onclick="exportShareHTML()">⇩ 导出分享版 HTML（含照片/音乐/文字）</button>
       </div>
     </div>
     <div id="gesture-hint">正在初始化系统...</div>
@@ -5244,10 +5293,18 @@ void main() {
     <script type="module">
       // Three.js r160 and add-ons come from the embedded #three-runtime script: no CDN or import map needed.
               const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, RoomEnvironment, mergeGeometries } = window.__WR_THREE;
+              // If the canvas prologue failed on an older/locked-down browser, keep a minimal loader so the scene still starts.
+              if(!window.wishOpening){
+                const loader=document.getElementById('loader'),text=()=>loader?.querySelector('.loader-text');let progress=0;
+                window.wishOpening={skipped:true,flight:1,envelopeGone:true,get progress(){return progress;},
+                  report(value,message){document.getElementById('opening-fallback')?.remove();progress=Math.max(progress,value);const t=text();if(t)t.textContent=message;const p=document.getElementById('opening-percent');if(p)p.textContent=Math.floor(progress*100)+'%';},
+                  async prepareReveal(){},reveal(){if(loader){loader.style.pointerEvents='none';loader.style.opacity='0';}},dispose(){loader?.remove();},
+                  fail(){const t=text();if(t)t.textContent='无法抵达星空 · 请检查网络与 WebGL 支持';}};
+              }
 
               // Clean Database Name
               const DB_NAME = "GrandTreeDB_v17_Clean";
-              const EXPORTED_DATA = null;
+              const EXPORTED_DATA = /*EXPORT-BEGIN*/null/*EXPORT-END*/;
               // The built-in MP3 is stored as basE91 text (about 8% smaller than base64), decoded once on first use.
               let defaultMusicText = document.getElementById('default-music-data').textContent, defaultMusicBytes = null;
               function defaultMusicData(){
@@ -5319,9 +5376,12 @@ void main() {
                 let treeBlend = 1, elapsed = 0, lastInteraction = -10, batchesAtRest=false;
                 let galaxyPoints, spiralLights, spiralRibbon, skyBackdrop, groundHalo;
                 let starParticles, ribbonStream, ribbonArc, fireworkPoints, fireworkStarts=[], spiralHalo, haloLevel=0;
+                let particleTreePoints=null,particleTreeProgress=0,particleTreeVisibility=0,particleTreeEnabled=false,particleTreeColor='#f4c9ff';
+                const particleGather={age:0,amount:0};let photoFade=1,photoOpacityApplied=1;
+                const particleTreeColorValue=new THREE.Color(particleTreeColor),skeletonGlowBaseColor=new THREE.Color(1,.76,.3);
                 const ribbonBaseColor=new THREE.Color(0xffbb32).multiplyScalar(1.35);
                 // Opening tree-build animation. Defaults are the accepted look.
-                const buildDefaults=Object.freeze({duration:8.4,glow:1.6,swirl:1.2,starTurns:1.5,ribbon:1,halo:.7,haloAlways:false,fireworks:6});
+                const buildDefaults=Object.freeze({duration:8.4,glow:1.6,swirl:1.2,starTurns:1.5,ribbon:1,halo:2.5,haloAlways:true,fireworks:6});
                 const buildSettings={...buildDefaults};
                 const buildControlSpecs=[
                   ['duration','成树时长',5,14,.1,' s',1],
@@ -5437,6 +5497,7 @@ void main() {
                   updateCinematicCamera(dt);
                 }
                 const fixedBatchNames=new Set(['trunk','layered-fir','fir-needles','faceted-five-point-star','burgundy-gifts','ivory-gifts','gift-ribbons','gift-bows']);
+                const particleModeHiddenBatches=new Set(['ruby-baubles','gold-baubles','pearl-baubles','bauble-caps','gold-bells','bell-rims','bell-clappers','velvet-bows','burgundy-gifts','ivory-gifts','gift-ribbons','gift-bows']);
                 let dreamOrbitTime=0;
                 const dreamMotion={active:false,returning:false,age:0,from:0,leafFrom:1,burstAge:10,speed:1,starAngle:0,starSpeed:0,starYaw:0,starSway:0,starFrom:0,starTo:0,autoTurn:.09};
                 // Integral of the same smooth acceleration/braking pulse used by the galaxy.
@@ -5624,6 +5685,23 @@ void main() {
                   const tree=section('03  ·  圣诞树与星河');
                   move('interaction-help',tree,null);
                   const modeButtons=interaction.querySelector('.interaction-grid');modeButtons.querySelectorAll('button').forEach((b,i)=>{b.dataset.mode=i?'SCATTER':'TREE';b.setAttribute('aria-pressed',String(!i));});tree.append(modeButtons);
+                  const particleModeControls=document.createElement('div');particleModeControls.className='galaxy-controls';particleModeControls.innerHTML='<h3>纯粒子圣诞树</h3>';
+                  const particleModeLabel=document.createElement('label');particleModeLabel.className='control-label';
+                  const particleModeToggle=document.createElement('input');particleModeToggle.type='checkbox';particleModeToggle.id='particle-tree-mode';
+                  particleModeToggle.addEventListener('change',()=>window.setParticleTreeMode(particleModeToggle.checked));
+                  particleModeLabel.append(particleModeToggle,' 启用纯粒子模式');
+                  const particlePalette=document.createElement('div');particlePalette.className='particle-color-presets';particlePalette.setAttribute('aria-label','粒子颜色预设');
+                  for(const [name,color] of [['星雾粉','#f4c9ff'],['暖金','#ffe0a0'],['冰蓝','#a9e5ff'],['松绿','#a8f4c5']]){
+                    const swatch=document.createElement('button');swatch.type='button';swatch.className='elegant-btn';swatch.title=name;swatch.setAttribute('aria-label',name);swatch.style.backgroundColor=color;swatch.style.color=color;
+                    swatch.addEventListener('click',()=>{particleColorPicker.value=color;window.setParticleTreeColor(color);});
+                    particlePalette.append(swatch);
+                  }
+                  const particleColorRow=document.createElement('label');particleColorRow.className='control-label particle-color-row';particleColorRow.htmlFor='particle-tree-color';particleColorRow.append('自定义颜色');
+                  const particleColorPicker=document.createElement('input');particleColorPicker.type='color';particleColorPicker.id='particle-tree-color';particleColorPicker.value=particleTreeColor;
+                  particleColorPicker.addEventListener('input',()=>window.setParticleTreeColor(particleColorPicker.value));particleColorRow.append(particleColorPicker);
+                  particleModeControls.append(particleModeLabel,particlePalette,particleColorRow);
+                  particleModeControls.insertAdjacentHTML('beforeend','<p class="studio-note">仅启用后替换原树形。聚合时为四层圆润粒子树，彩球、铃铛、蝴蝶结、拐杖糖与礼物均由彩色粒子组成；散开时枝叶自上而下旋出，化作地面星河与环绕光尘，双螺旋灯带、波浪裙边、树肋与星星组成的骨架保留；聚合时粒子自下而上沿同一涡流回到骨架。颜色预设与自定义颜色作用于枝叶，实时生效。</p>');
+                  tree.append(particleModeControls);
                   tree.append(interaction.querySelector('button[onclick="triggerPhotoGrab()"]'));
                   for(const id of ['slider-tree','slider-dust','slider-dream'])move(id,tree);
                   const apply=custom.querySelector('button[onclick="applyParticleSettings()"]');apply.textContent='应用树与星尘密度';tree.append(apply);
@@ -5663,7 +5741,7 @@ void main() {
                   haloAlways.addEventListener('change',()=>{buildSettings.haloAlways=haloAlways.checked;});
                   haloAlwaysLabel.append(haloAlways,' 骨架暖光常亮');
                   buildControls.append(haloAlwaysLabel,replayBuild,resetBuild);
-                  buildControls.insertAdjacentHTML('beforeend','<p class="studio-note">圣诞星由回旋星尘凝聚，金色骨架沿灯带由上至下汇聚，松枝随之融合；接近完成时左右绽放烟花。骨架暖黄光晕默认只在成树与星河散开时亮起，勾选“常亮”则始终发光。时长在下次播放时生效，其余实时生效；烟花为 0 即关闭。</p>');
+                  buildControls.insertAdjacentHTML('beforeend','<p class="studio-note">圣诞星由回旋星尘凝聚，金色骨架沿灯带由上至下汇聚，松枝随之融合；接近完成时左右绽放烟花。骨架暖光默认常亮，暖黄光晕默认最大亮度；取消勾选“常亮”后会随聚合和散开切换。时长在下次播放时生效，其余实时生效；烟花为 0 即关闭。</p>');
                   tree.append(buildControls);
                   const rotation=interaction.querySelector('input[type="range"]');rotation.id='slider-rotation';rotation.closest('.control-row').querySelector('.control-label').textContent='手动旋转灵敏度';tree.append(rotation.closest('.control-row'));
                   tree.insertAdjacentHTML('beforeend','<label class="control-label"><input type="checkbox" id="tree-auto-rotate" checked onchange="setTreeAutoRotate(this.checked)"> 树身自动慢转</label>');
@@ -5677,6 +5755,8 @@ void main() {
                   Array.from(resources.children).filter(n=>n.tagName==='LABEL'||n.tagName==='BUTTON').forEach(n=>media.append(n));
                   // The preview remains optional; move its activation into the same inspector.
                   const gestureButton=document.getElementById('enable-gestures');gestureButton.removeAttribute('style');media.append(gestureButton);
+                  media.append(document.getElementById('export-btn'));
+                  media.insertAdjacentHTML('beforeend','<p id="export-status" class="studio-note" role="status" aria-live="polite">照片和上传的音乐保存在此浏览器；文字设置会自动保存。分享时请导出分享版 HTML，照片、音乐和祝福文字会随文件一起打包。</p>');
                   custom.remove();interaction.remove();resources.remove();dock.remove();
                   sidebar.insertAdjacentHTML('beforeend','<div class="studio-footer">REALTIME 3D · TOUCH / MOUSE / HAND</div>');
                   bgmAudio.volume=1;document.getElementById('slider-volume').value='100';
@@ -5722,14 +5802,13 @@ void main() {
                 async function init() {
                   if (EXPORTED_DATA) {
                       document.body.classList.add('exported-mode');
-                      CONFIG = EXPORTED_DATA.config;
-                      setTimeout(() => applyTextConfig(EXPORTED_DATA.text.fontKey, EXPORTED_DATA.text.line1, EXPORTED_DATA.text.line2, EXPORTED_DATA.text.size, EXPORTED_DATA.text.color), 100);
+                      if(EXPORTED_DATA.config) CONFIG = EXPORTED_DATA.config;
                   }
 
                   await startupStage('折好信笺 · 准备渲染环境…',()=>{setupStudioControls();initThree();setupLights();createTextures();},.12);
                   await startupStage('愿望启程 · 预计算环境光…',setupEnvironment,.26);
                   await startupStage('飞越山谷 · 展开极光与雪山…',()=>{createGround();createWinterBackdrop();},.39);
-                  await startupStage('穿过极光 · 构建松枝与装饰…',createParticles,.48);
+                  await startupStage('穿过极光 · 构建松枝与装饰…',()=>{createParticles();createParticleTree();},.48);
                   await startupStage('穿过极光 · 铺好雪橇与礼物…',createRestingScene,.56);
                   await startupStage('穿过极光 · 点亮灯带与星河…',createDust,.63);
                   await startupStage('穿过极光 · 准备雪花纹理…',createSnow,.68);
@@ -5739,14 +5818,14 @@ void main() {
 
                   try {
                       await initDB();
-                      if(!EXPORTED_DATA) loadTextConfig();
+                      loadTextConfig();
 
                       const ps=await loadPhotosFromDB();
                       if(ps?.length>0){ photoMeshGroup.children.slice().forEach(releaseObject);particleSystem=particleSystem.filter(p=>p.type!=='PHOTO');for(const i of ps){await createPhotoTexture(i.data,i.id);await yieldToBrowser();} }
 
                       const ms=await loadMusicFromDB();
                       let savedMusicUrl=null;
-                      try{savedMusicUrl=localStorage.getItem('v16_music_url');}catch{setMusicStatus('浏览器未允许读取已保存的网络音乐地址。');}
+                      try{savedMusicUrl=EXPORTED_DATA?EXPORTED_DATA.musicUrl||null:localStorage.getItem('v16_music_url');}catch{setMusicStatus('浏览器未允许读取已保存的网络音乐地址。');}
                       if(savedMusicUrl){
                         try{const url=normalizeMusicUrl(savedMusicUrl);document.getElementById('music-url').value=url;setMusicUrl(url);musicReady=true;updatePlayBtnUI(false);setMusicStatus('已恢复上次使用的网络音源。');if(envelopeDisappeared||window.wishOpening.envelopeGone)void startMusic();}
                         catch(error){let cleared=true;try{localStorage.removeItem('v16_music_url');}catch{cleared=false;}setMusicStatus(`${error.message} 已恢复本地背景音乐。${cleared?'':' 无效地址未能从浏览器存储中清除。'}`,'error');if(ms){setMusicSource(ms);musicReady=true;updatePlayBtnUI(false);if(envelopeDisappeared||window.wishOpening.envelopeGone)void startMusic();}}
@@ -5760,7 +5839,8 @@ void main() {
                       // Start in the opening's first frame state so every build shader (and the fireworks) compiles now.
                       buildUniform.value=0;fireworks.clock=0;
                       mainGroup.updateMatrixWorld(true);updateBatches(0);
-                      if(renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);
+                      // Some WebKit/ANGLE builds never report COMPLETION_STATUS; never let the opening wait on it forever.
+                      if(renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile'))await Promise.race([renderer.compileAsync(scene,camera),new Promise(resolve=>setTimeout(resolve,5000))]);
                       else renderer.compile(scene,camera);
                       composer.render();await yieldToBrowser();composer.render();
                       await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -5798,18 +5878,60 @@ void main() {
               };
               document.addEventListener('fullscreenchange',()=>{document.getElementById('fs-btn').textContent=document.fullscreenElement?'退出全屏':'全屏显示';});
                 function loadTextConfig() {
-                  let saved=null;try{saved=JSON.parse(localStorage.getItem('v16_text_config'));}catch{}
-                  const text={line1:'Merry',line2:'Christmas',color:'#fceea7',...saved,fontKey:'style3',size:250};
+                  let saved=null;
+                  if(EXPORTED_DATA)saved=EXPORTED_DATA.text;
+                  else{try{saved=JSON.parse(localStorage.getItem('v16_text_config'));}catch{saved=null;}}
+                  const text={line1:'Merry',line2:'Christmas',subtitle:DEFAULT_SUBTITLE,color:'#fceea7',fontKey:'style3',size:250,...saved};
                   document.getElementById('input-line1').value=text.line1;
                   document.getElementById('input-line2').value=text.line2;
+                  document.getElementById('input-subtitle').value=text.subtitle;
                   document.getElementById('font-select').value=text.fontKey;
                   const size=document.getElementById('slider-fontsize');size.value=text.size;
                   const output=size.closest('.control-row').querySelector('output');if(output)output.value=size.value;
                   document.getElementById('color-picker').value=text.color;
-                  applyTextConfig(text.fontKey,text.line1,text.line2,Number(size.value),text.color);
+                  applyTextConfig(text.fontKey,text.line1,text.line2,Number(size.value),text.color,text.subtitle);
                 }
-              window.updateTextConfig=()=> { const k=document.getElementById('font-select').value, l1=document.getElementById('input-line1').value, l2=document.getElementById('input-line2').value, s=document.getElementById('slider-fontsize').value, c=document.getElementById('color-picker').value; localStorage.setItem('v16_text_config',JSON.stringify({fontKey:k,line1:l1,line2:l2,size:s,color:c})); applyTextConfig(k,l1,l2,s,c); };
-              function applyTextConfig(k,l1,l2,s,c) { const st=FONT_STYLES[k]||FONT_STYLES['style1']; const t1=document.getElementById('display-line1'), t2=document.getElementById('display-line2'), ct=document.getElementById('title-container'); ct.style.fontFamily=st.font; t1.innerText=l1; t2.innerText=l2; t1.style.letterSpacing=st.spacing; t2.style.letterSpacing=st.spacing; t1.style.textShadow=st.shadow; t2.style.textShadow=st.shadow; t1.style.textTransform=st.transform; t2.style.textTransform=st.transform; t1.style.color=c; t2.style.color=c; t1.style.fontSize=t2.style.fontSize=`min(${0.48*s}px, 6vw)`; }
+              const DEFAULT_SUBTITLE='圣诞快乐~';
+              function currentTextConfig(){return {fontKey:document.getElementById('font-select').value,line1:document.getElementById('input-line1').value,line2:document.getElementById('input-line2').value,subtitle:document.getElementById('input-subtitle').value,size:document.getElementById('slider-fontsize').value,color:document.getElementById('color-picker').value};}
+              window.updateTextConfig=()=> { const t=currentTextConfig(); try{localStorage.setItem('v16_text_config',JSON.stringify(t));}catch{} applyTextConfig(t.fontKey,t.line1,t.line2,t.size,t.color,t.subtitle); };
+
+              // ===== 导出分享版：把照片 / 音乐 / 文字写进一份新的 HTML，发给别人直接打开即可 =====
+              const EXPORT_HEAD='const EXPORTED_DATA = /*EXPORT'+'-BEGIN*/', EXPORT_END='/*EXPORT'+'-END*/';
+              function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});}
+              // Downscale large photos so the shared file stays small enough for chat apps and mobile browsers.
+              function compressPhoto(src){return new Promise(resolve=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);const out=c.toDataURL('image/jpeg',.85);resolve(out.length<src.length?out:src);};img.onerror=()=>resolve(src);img.src=src;});}
+              // Browsers cannot read a local file:// page's own source, so the user picks this same HTML once as the template.
+              function readPageSource(){
+                if(location.protocol==='http:'||location.protocol==='https:')return fetch(location.href,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('读取页面失败');return r.text();});
+                return new Promise((resolve,reject)=>{const input=document.createElement('input');input.type='file';input.accept='.html,.htm,text/html';input.addEventListener('change',()=>{const f=input.files[0];if(f)f.text().then(resolve,reject);else reject(new Error('已取消导出。'));});input.addEventListener('cancel',()=>reject(new Error('已取消导出。')));input.click();});
+              }
+              window.exportShareHTML=async()=>{
+                const btn=document.getElementById('export-btn'),status=document.getElementById('export-status');
+                const say=(m,s='')=>{if(status){status.textContent=m;status.dataset.state=s;}};
+                if(btn.disabled)return;btn.disabled=true;
+                try{
+                  say(location.protocol==='file:'?'请在弹出的窗口中选择当前打开的圣诞树 HTML 文件（作为导出模板）…':'正在读取页面模板…');
+                  const source=await readPageSource();
+                  const start=source.indexOf(EXPORT_HEAD),end=start<0?-1:source.indexOf(EXPORT_END,start);
+                  if(start<0||end<0)throw new Error('所选文件不是这个圣诞页面的原始 HTML，请选择当前打开的圣诞树 HTML 文件。');
+                  say('正在打包照片…');
+                  const photos=[];
+                  for(const p of await loadPhotosFromDB()){const src=typeof p.data==='string'?p.data:await blobToDataURL(p.data);photos.push({id:String(p.id),data:await compressPhoto(src)});}
+                  say('正在打包音乐与祝福文字…');
+                  let music=null,musicUrl=null;
+                  if(musicSourceIsUrl)musicUrl=bgmAudio.src;
+                  else{const ms=await loadMusicFromDB();if(ms&&!ms.isDefaultMusic)music=await blobToDataURL(ms.type?ms:new Blob([ms],{type:'audio/mpeg'}));}
+                  // Escape < > / and line separators so user text can never close the <script> or break the JS literal.
+                  const json=JSON.stringify({photos,music,musicUrl,text:currentTextConfig()}).replace(/[<>\/\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+                  const html=source.slice(0,start+EXPORT_HEAD.length)+json+source.slice(end);
+                  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+                  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Merry-Christmas-分享版.html';document.body.append(a);a.click();a.remove();
+                  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+                  say(`已导出：${photos.length} 张照片${music?'、自定义音乐':''}${musicUrl?'、网络音乐地址':''}和祝福文字，文件约 ${(blob.size/1048576).toFixed(1)} MB。把下载的 HTML 发给对方直接打开即可。`);
+                }catch(error){console.warn('导出失败',error);say(error.message||'导出失败，请重试。','error');}
+                finally{btn.disabled=false;}
+              };
+              function applyTextConfig(k,l1,l2,s,c,sub=DEFAULT_SUBTITLE) { const st=FONT_STYLES[k]||FONT_STYLES['style1']; const ct=document.getElementById('title-container'), t1=document.getElementById('display-line1'), t2=document.getElementById('display-line2'), t3=document.getElementById('display-subtitle'); ct.style.fontFamily=st.font; t1.innerText=l1; t2.innerText=l2; t3.innerText=sub; for(const t of [t1,t2,t3]){t.style.fontFamily=st.font;t.style.letterSpacing=st.spacing;t.style.textShadow=st.shadow;t.style.textTransform=st.transform;t.style.color=c;} t1.style.fontSize=t2.style.fontSize=`min(${0.48*s}px, 6vw)`; t3.style.fontSize=`min(${0.16*s}px, 3.2vw)`; }
 
               function startMusic(){if(!bgmAudio.src){setMusicStatus('请先上传音乐文件或填写网络音频直链。','error');return Promise.resolve(false);}musicWanted=true;bgmAudio.muted=false;return bgmAudio.play().then(()=>{isMusicPlaying=true;musicAutoplayPending=false;updatePlayBtnUI(true);setMusicStatus(musicSourceIsUrl?'正在播放网络歌曲。':'正在播放背景音乐。');return true;}).catch(error=>{isMusicPlaying=false;updatePlayBtnUI(false);if(error.name==='NotAllowedError')musicAutoplayPending=true;setMusicStatus(error.name==='NotAllowedError'?'浏览器需要一次轻触才能播放：轻触画面任意位置即可开始音乐。':musicSourceIsUrl?'播放失败：请使用可直接访问的音频文件或音频流 URL，而非歌曲网页。':'无法播放此背景音乐，请检查文件格式。','error');console.warn('背景音乐无法播放。',error);return false;});}
               window.loadMusicFromUrl=async()=>{const input=document.getElementById('music-url');let url;try{url=normalizeMusicUrl(input.value);}catch(error){setMusicStatus(error.message,'error');input.focus();return;}bgmAudio.pause();isMusicPlaying=false;updatePlayBtnUI(false);setMusicUrl(url);input.value=url;musicReady=true;try{localStorage.setItem('v16_music_url',url);}catch{setMusicStatus('浏览器未允许保存此地址；本次仍会尝试播放。');}if(await startMusic())return;};
@@ -5839,6 +5961,36 @@ void main() {
                   else if(mode === 'SCATTER') hint.innerText = "状态: 星河梦境 · 圣诞树与灯带始终相伴";
                   else if(mode === 'FOCUS') hint.innerText = "状态: 抓取照片";
               }
+              function updateParticleTreeSkeletonColor() {
+                if(spiralRibbon)spiralRibbon.material.color.copy(particleTreeEnabled?particleTreeColorValue:ribbonBaseColor);
+                if(spiralHalo)spiralHalo.material.uniforms.uColor.value.copy(particleTreeEnabled?particleTreeColorValue:skeletonGlowBaseColor);
+                for(const points of [spiralLights,ribbonStream]) {
+                  if(!points)continue;
+                  const colors=points.geometry.getAttribute('aColor'),base=points.userData.particleTreeBaseColors;
+                  if(!colors||!base)continue;
+                  if(particleTreeEnabled) {
+                    for(let i=0;i<base.length;i+=3) {
+                      const level=base[i]*.2126+base[i+1]*.7152+base[i+2]*.0722;
+                      colors.array[i]=particleTreeColorValue.r*level;
+                      colors.array[i+1]=particleTreeColorValue.g*level;
+                      colors.array[i+2]=particleTreeColorValue.b*level;
+                    }
+                  } else colors.array.set(base);
+                  colors.needsUpdate=true;
+                }
+              }
+              window.setParticleTreeMode=enabled=>{
+                particleTreeEnabled=Boolean(enabled);
+                for(const {mesh} of batches)if(particleModeHiddenBatches.has(mesh.name)||mesh.name.startsWith('reindeer-'))mesh.visible=!particleTreeEnabled;
+                updateParticleTreeSkeletonColor();
+              };
+              window.setParticleTreeColor=value=>{
+                if(!/^#[0-9a-f]{6}$/i.test(value))throw new TypeError('粒子树颜色必须是 6 位十六进制颜色。');
+                particleTreeColor=value;
+                particleTreeColorValue.set(value);
+                if(particleTreePoints)particleTreePoints.material.uniforms.uColor.value.set(value);
+                updateParticleTreeSkeletonColor();
+              };
 
               window.triggerPhotoGrab=()=> {
                   let cp=null,md=Infinity;
@@ -6467,6 +6619,13 @@ void main() {
                 }
                 function updateBatches(dt) {
                   updateValley(dt);
+                  if(particleTreePoints) {
+                    particleTreeVisibility=THREE.MathUtils.damp(particleTreeVisibility,particleTreeEnabled?1:0,4.2,dt);
+                    const u=particleTreePoints.material.uniforms;
+                    u.uVisibility.value=particleTreeVisibility;
+                    u.uTime.value=elapsed;u.uPixelRatio.value=renderer.getPixelRatio();u.uBuild.value=buildUniform.value;
+                    particleTreePoints.visible=particleTreeVisibility>.003;
+                  }
                   const motion=dreamMotion;
                   if(motion.active) {
                     motion.age+=dt;
@@ -6487,6 +6646,53 @@ void main() {
                     }
                   }
                   const dream=1-treeBlend;
+                  if(particleTreePoints) {
+                    // Scatter peels off over ~1.7 s. Gather is a choreographed fusion (~3.6 s):
+                    //  1 wind-up - the ground galaxy and orbit shell accelerate into a vortex;
+                    //  2 ascent  - particles rise in a tightening spiral funnel around the skeleton that stayed behind;
+                    //  3 fusion  - a warm light front climbs from the base to the star, igniting every particle it reaches;
+                    //  4 finale  - the front bursts through the star and fades into the resting glow.
+                    const target=1-THREE.MathUtils.smoothstep(treeBlend,0,1),u=particleTreePoints.material.uniforms;
+                    if(target<particleTreeProgress) {
+                      particleGather.age+=dt;particleGather.amount=1;
+                      particleTreeProgress=Math.max(target,particleTreeProgress-dt/3.1*THREE.MathUtils.smoothstep(particleGather.age,0,.75));
+                    } else {
+                      particleGather.age=0;
+                      // Reversing mid-gather eases the funnel out instead of snapping in-flight paths.
+                      if(target>particleTreeProgress)particleGather.amount=Math.max(0,particleGather.amount-dt/.45);
+                      particleTreeProgress=Math.min(target,particleTreeProgress+dt/1.7);
+                    }
+                    // After landing, the fusion glow lingers briefly, then settles.
+                    if(particleTreeProgress<=target&&target<.001)particleGather.amount=Math.max(0,particleGather.amount-dt/1.1);
+                    u.uProgress.value=particleTreeProgress;
+                    const windUp=particleGather.amount*THREE.MathUtils.smoothstep(particleGather.age,0,.8)*particleTreeProgress;
+                    // The orbit keeps turning (faster while winding up). uOrbitBase snapshots it whenever nothing is in flight,
+                    // so the wrapped orbit angle is continuous through every transition.
+                    u.uOrbit.value+=dt*(1+6*windUp);
+                    if(particleTreeProgress>.999||particleTreeProgress<.001)u.uOrbitBase.value=u.uOrbit.value;
+                    u.uGather.value=particleGather.amount;
+                    u.uFront.value=-12.8+28.5*(1-THREE.MathUtils.clamp(particleTreeProgress/.36,0,1))+3*(1-particleGather.amount);
+                  }
+                  // Photos are swallowed by the same vortex: spiral inward, shrink and fade; they spiral back out when scattering.
+                  {
+                    const photoTarget=particleTreeEnabled&&STATE.mode==='TREE'?0:1;
+                    photoFade=photoTarget<photoFade?Math.max(0,photoFade-dt/1.7):Math.min(1,photoFade+dt/1.3);
+                    const pf=photoFade*photoFade*(3-2*photoFade),out=1-pf;
+                    photoMeshGroup.rotation.set(out*.35,out*out*Math.PI*2.6,0);
+                    photoMeshGroup.scale.setScalar(Math.max(.001,pf));photoMeshGroup.position.y=out*3;
+                    if(Math.abs(pf-photoOpacityApplied)>.002||(pf===1&&photoOpacityApplied!==1)) {
+                      photoOpacityApplied=pf;
+                      photoMeshGroup.traverse(o=>{
+                        if(!o.material)return;
+                        for(const m of Array.isArray(o.material)?o.material:[o.material]) {
+                          const base=m.userData.photoFadeBase||(m.userData.photoFadeBase={opacity:m.opacity,transparent:m.transparent});
+                          const transparent=pf<1||base.transparent;
+                          if(m.transparent!==transparent){m.transparent=transparent;m.needsUpdate=true;}
+                          m.opacity=base.opacity*pf;
+                        }
+                      });
+                    }
+                  }
                   const build=buildUniform.value,building=build<1;
                   if(building)buildSettled=false;
                   const rebuild=!buildSettled;
@@ -6538,13 +6744,20 @@ void main() {
                   const autoTarget=canTurn&&valleyState.autoRotate?(STATE.mode==='TREE'?.09*treeTurnBlend:(elapsed-lastInteraction>5?.06:0)):0;
                   motion.autoTurn=THREE.MathUtils.damp(motion.autoTurn,autoTarget,7,dt);
                   if(canTurn)STATE.rotation.y+=dt*motion.autoTurn;
-                  if(starGlow){starGlow.material.opacity=(.66+.09*Math.sin(elapsed*1.2))*starIn;starGlow.visible=true;}
+                  if(starGlow){starGlow.material.opacity=(.66+.09*Math.sin(elapsed*1.2))*starIn;starGlow.visible=!particleTreeEnabled;}
                   if(spiralHalo){
                     // Warm skeleton glow while the tree builds and while the dream field is open; fades when the tree settles.
-                    haloLevel=THREE.MathUtils.damp(haloLevel,(buildSettings.haloAlways||building?1:dream)*buildSettings.halo,4,dt);
+                    const particleHalo=particleTreeEnabled?(building||STATE.mode==='TREE'?.28:0):1;
+                    haloLevel=THREE.MathUtils.damp(haloLevel,(buildSettings.haloAlways||building?particleHalo:dream*particleHalo)*buildSettings.halo,4,dt);
                     spiralHalo.visible=haloLevel>.003;spiralHalo.material.uniforms.uGlow.value=haloLevel;spiralHalo.material.uniforms.uTime.value=elapsed;
-                    spiralRibbon?.material.color.copy(ribbonBaseColor).multiplyScalar(1+.45*Math.min(haloLevel,1.5));
+                    spiralRibbon?.material.color.copy(particleTreeEnabled?particleTreeColorValue:ribbonBaseColor).multiplyScalar(1+.45*Math.min(haloLevel,1.5));
                   }
+                  // Pure-particle mode brings its own particle skeleton; hide the solid ribbon, halo tube and mesh-tree fireflies.
+                  const pureParticles=particleTreeEnabled&&particleTreeVisibility>.5;
+                  if(spiralRibbon)spiralRibbon.visible=!pureParticles;
+                  if(spiralLights)spiralLights.visible=!pureParticles;
+                  if(spiralHalo&&pureParticles)spiralHalo.visible=false;
+                  if(dustPoints)dustPoints.visible=build>.55&&!pureParticles;
                   if(starParticles){
                     starParticles.visible=building&&build<.22;
                     if(starParticles.visible){const u=starParticles.material.uniforms;u.uForm.value=starForm;u.uYaw.value=motion.starYaw+starSpinExtra;u.uFade.value=1-THREE.MathUtils.smoothstep(build,.12,.22);u.uTime.value=elapsed;u.uPixelRatio.value=renderer.getPixelRatio();}
@@ -6571,6 +6784,7 @@ void main() {
                   for(const {mesh,items} of batches) {
                     const fixed=fixedBatchNames.has(mesh.name)||mesh.name.startsWith('reindeer-');
                     if(mesh.name==='faceted-five-point-star') {
+                      mesh.visible=!particleTreeEnabled;
                       const d=items[0];batchDummy.position.copy(d.p);batchDummy.scale.copy(d.s);batchDummy.quaternion.copy(d.q);
                       // Keep the geometry's bottom pivot fixed while the star swivels and gently rocks.
                       const bottom=mesh.geometry.boundingBox.min.y;
@@ -6616,6 +6830,13 @@ void main() {
                     }
                     mesh.instanceMatrix.needsUpdate=true;mesh.userData.ready=true;
                   }
+                  const hideTreeFoliage=particleTreeEnabled&&particleTreeVisibility>.85;
+                  for(const {mesh} of batches) {
+                    if(foliageNames.has(mesh.name))mesh.visible=!hideTreeFoliage&&foliageUniform.value>.001;
+                    else if(particleModeHiddenBatches.has(mesh.name)||mesh.name.startsWith('reindeer-'))mesh.visible=!particleTreeEnabled;
+                  }
+                  if(treeSnow)treeSnow.mesh.visible=!hideTreeFoliage&&foliageUniform.value>.06;
+                  photoMeshGroup.visible=build>.9&&photoFade>.002;
                   batchesAtRest=treeBlend===1;
                   if(!building)buildSettled=true;
                   updateRestingScene(dt);
@@ -6838,6 +7059,225 @@ void main() {
                   starGlow.position.set(0,14.05,0);starGlow.scale.set(7,7,1);mainGroup.add(starGlow);
                   mainGroup.add(photoMeshGroup);
               }
+                function createParticleTree() {
+                  // Pure-particle tree in two layers that share one uniform set:
+                  //  glow  - additive foliage plus a skeleton (double light garland, scalloped tier rims, ribs, spine, trunk, star);
+                  //  beads - depth-writing solid dots for baubles, bells, bows, candy canes and gifts, so their colours stay readable.
+                  // Skeleton and gifts never leave. Foliage and ornaments spiral out (top first) into a ground galaxy and an orbit
+                  // shell, then flow back along the same vortex (bottom first), climbing the skeleton that stayed behind.
+                  const TAU=Math.PI*2,rand=Math.random;
+                  const tiers=[{b:-9.8,t:-1.2,R:7.4},{b:-4.8,t:3.9,R:5.95},{b:.3,t:8.4,R:4.45},{b:5,t:12.2,R:2.9}];
+                  // Plump, slightly bulging tiers with a 9-lobe scalloped skirt: a soft, cute silhouette.
+                  const tierRadius=(tier,y,a)=>{const u=(y-tier.b)/(tier.t-tier.b);if(u<0||u>1)return 0;return tier.R*Math.pow(1-u,.9)*(1+.12*Math.sin(Math.PI*Math.min(1,u*1.5)))*(1+.045*Math.cos(a*9)*(1-u)*(1-u));};
+                  const envelope=(y,a)=>tiers.reduce((r,tier)=>Math.max(r,tierRadius(tier,y,a)),0);
+                  const droop=(depth,u)=>.38*Math.pow(depth,6)*Math.pow(1-u,4);
+                  const layer=()=>({pos:[],scatter:[],color:[],meta:[],seed:[],size:[],landing:[]});
+                  const glow=layer(),beads=layer();
+                  // role: 0 normal, 1 skeleton (brightens when scattered), 2 rib/spine (revealed when scattered), -1 anchor (dims when scattered)
+                  function add(L,x,y,z,o) {
+                    const move=o.move??1,delayY=o.delayY??y;
+                    L.pos.push(x,y,z);L.landing.push(buildLanding(y));L.seed.push(o.seed??rand()*6.28);L.size.push(o.size);L.color.push(o.color[0],o.color[1],o.color[2]);
+                    const h=THREE.MathUtils.clamp((delayY+12.3)/26,0,1);
+                    const delay=THREE.MathUtils.clamp(.3*(1-h)+(o.jitter??.08)*rand()+(o.bias??0),0,.4);
+                    let sr=Math.hypot(x,z),sy=y,da=0,sw=0;
+                    if(move) {
+                      const angle=Math.atan2(z,x);
+                      if(rand()<.58) {
+                        // Ground galaxy: three logarithmic arms that keep their shape while turning rigidly.
+                        const arm=Math.floor(rand()*3);sr=8.5+Math.pow(rand(),.75)*22;
+                        da=arm*TAU/3+Math.log(sr/5)*2.4+(rand()-.5)*(.35+sr*.012)-angle;
+                        sy=groundY+.2+(rand()-.5)*(.2+sr*.02);sw=.14;
+                      } else {
+                        sr=10+rand()*15;sy=-7+Math.pow(rand(),.8)*25;da=rand()*TAU;sw=.07+rand()*.09;
+                      }
+                      // Every particle turns the same way by at least 3/4 of a turn: one coherent vortex, never a straight jump.
+                      da=((da%TAU)+TAU)%TAU+TAU*.75;
+                    }
+                    L.scatter.push(sr,sy,da,sw);L.meta.push(delay,move?1:0,o.role??0,o.theme??0);
+                  }
+                  // Foliage: surface-weighted needles in the theme colour, frosted tips, a few warm glints and fixed anchors.
+                  const areas=tiers.map(t=>t.R*Math.hypot(t.R,t.t-t.b)),areaSum=areas.reduce((a,b)=>a+b,0);
+                  tiers.forEach((tier,k)=>{
+                    const n=Math.round(30000*areas[k]/areaSum);
+                    for(let i=0;i<n;i++) {
+                      const u=1-Math.sqrt(rand()),a=rand()*TAU,y=tier.b+u*(tier.t-tier.b);
+                      const depth=rand()<.82?.86+rand()*.17:.35+rand()*.5,r=tierRadius(tier,y,a)*depth;
+                      const snow=depth>.92&&rand()<.11,warm=!snow&&rand()<.06,anchor=rand()<.06;
+                      add(glow,Math.cos(a)*r,y-droop(depth,u),Math.sin(a)*r,{
+                        size:snow?.1+rand()*.08:.06+Math.pow(rand(),3)*.13,
+                        color:snow?[1,1,1]:warm?[1,.82,.55]:depth<.8?[.55,.55,.6]:[1,1,1],theme:snow?.25:warm?.3:.92,
+                        move:anchor?0:1,role:anchor?-1:0});
+                    }
+                    for(let i=0;i<Math.round(110*tier.R);i++) {
+                      const a=rand()*TAU,r=tier.R*(.35+.62*Math.sqrt(rand()));
+                      add(glow,Math.cos(a)*r,tier.b-.1-.25*Math.pow(r/tier.R,6),Math.sin(a)*r,{size:.045+rand()*.05,color:[.6,.6,.65],theme:.9});
+                    }
+                  });
+                  // Skeleton: scalloped rims, meridian ribs, spine, cocoa trunk and a snowy ground ring.
+                  tiers.forEach((tier,k)=>{
+                    const n=Math.round(150*tier.R);
+                    for(let i=0;i<n;i++) {
+                      const a=i/n*TAU,lobe=.5+.5*Math.cos(a*9),r=tier.R*(1+.045*Math.cos(a*9))*1.02;
+                      add(glow,Math.cos(a)*r,tier.b-.38-.12*lobe,Math.sin(a)*r,{size:.09+rand()*.05,color:[1,1,1],theme:.5,move:0,role:1});
+                      if(i%2===0)add(glow,Math.cos(a)*r*.93,tier.b-.12,Math.sin(a)*r*.93,{size:.05,color:[1,.9,.75],theme:.4,move:0,role:1});
+                    }
+                    for(let m=0;m<8;m++) {
+                      const a=m*TAU/8+k*.4;
+                      for(let s=0;s<44;s++) {
+                        const u=s/43*.96,y=tier.b+u*(tier.t-tier.b),r=tierRadius(tier,y,a);
+                        add(glow,Math.cos(a)*r,y-droop(1,u),Math.sin(a)*r,{size:.045,color:[1,1,1],theme:.7,move:0,role:2});
+                      }
+                    }
+                  });
+                  for(let i=0;i<240;i++)add(glow,(rand()-.5)*.06,-9.4+i/239*21.8,(rand()-.5)*.06,{size:.05,color:[1,.92,.75],theme:.3,move:0,role:2});
+                  for(let i=0;i<700;i++){const a=rand()*TAU,r=.5+rand()*.25;add(glow,Math.cos(a)*r,groundY+.1+rand()*2.9,Math.sin(a)*r,{size:.06+rand()*.05,color:[.95,.6,.36],move:0,role:1});}
+                  for(let i=0;i<520;i++){const a=rand()*TAU,r=1.1+Math.sqrt(rand())*2.4;add(glow,Math.cos(a)*r,groundY+.12,Math.sin(a)*r,{size:.05+rand()*.06,color:[.86,.93,1],theme:.1,move:0,role:1});}
+                  // Double light garland (ice-white + gold) on the same path as the opening ribbon, with coloured bulbs.
+                  const bulbColors=[[1,.95,.78],[1,.42,.5],[.5,.84,1],[1,.78,.32]];
+                  for(const [count,color,theme,phase,scale] of [[3300,[.88,.94,1],.18,0,1],[2600,[1,.76,.34],0,Math.PI,.965]]) {
+                    const spacing=Math.round(count/95);
+                    for(let i=0;i<count;i++) {
+                      const t=i/(count-1),a=t*TAU*8.4+phase,y=-10.8+t*24.2,r=(8.5*Math.pow(1-t,.92)+.18)*scale,bulb=i%spacing===0,j=bulb?0:.06;
+                      add(glow,Math.cos(a)*r+(rand()-.5)*j,y+(rand()-.5)*j,Math.sin(a)*r+(rand()-.5)*j,{
+                        size:bulb?.3:.08+rand()*.07,color:bulb?bulbColors[(i/spacing)%4]:color,theme:bulb?0:theme,move:0,role:1});
+                    }
+                  }
+                  // Faceted five-point star with a bright outline and a soft core halo.
+                  const starY=13.35,tips=Array.from({length:10},(_,i)=>{const a=Math.PI/2+i*Math.PI/5,r=i%2?.45:1.08;return [Math.cos(a)*r,Math.sin(a)*r];});
+                  for(let i=0;i<1500;i++) {
+                    const k=Math.floor(rand()*10),A=tips[k],B=tips[(k+1)%10],side=rand()<.5?-1:1;let s=rand(),t=rand();if(s+t>1){s=1-s;t=1-t;}
+                    add(glow,A[0]*s+B[0]*t,starY+A[1]*s+B[1]*t,side*.3*(1-s-t),{size:.07+rand()*.07,color:[1,.84,.42],move:0,role:1});
+                  }
+                  for(let i=0;i<520;i++) {
+                    const k=i%10,A=tips[k],B=tips[(k+1)%10],s=rand();
+                    add(glow,A[0]+(B[0]-A[0])*s,starY+A[1]+(B[1]-A[1])*s,(rand()-.5)*.05,{size:.1+rand()*.08,color:[1,.95,.72],move:0,role:1});
+                  }
+                  for(const size of [2.2,1.1,.7])add(glow,.001,starY,0,{size,color:[1,.78,.38],move:0,role:1,seed:.5});
+                  // Ornament beads, placed in a local frame (tangent, up, outward normal) on the tree surface.
+                  const frame=(y,a,r)=>{const c=Math.cos(a),s=Math.sin(a);return {x:c*r,y,z:s*r,c,s};};
+                  const bead=(f,lx,ly,lz,size,color)=>add(beads,f.x-f.s*lx+f.c*lz,f.y+ly,f.z+f.c*lx+f.s*lz,{size,color,delayY:f.y,jitter:.03,bias:-.06});
+                  const baubleColors=[[1,.16,.24],[1,.74,.2],[.4,.74,1],[.95,.96,1],[.25,.85,.5],[1,.45,.7]];
+                  for(let i=0;i<36;i++) {
+                    const y=-8.4+(i+.5)/36*18.2+(rand()-.5)*.6,a=i*2.39996+.4,rb=.32+.13*(1-(y+9)/20)*rand();
+                    const f=frame(y,a,envelope(y,a)+rb*.6),color=baubleColors[i%6],n=Math.round(780*rb*rb);
+                    for(let j=0;j<n;j++){const v=1-2*(j+.5)/n,ring=Math.sqrt(1-v*v),ph=j*2.39996;bead(f,Math.cos(ph)*ring*rb,v*rb,Math.sin(ph)*ring*rb,.115,color);}
+                    for(let j=0;j<6;j++)bead(f,(rand()-.5)*.08,rb+.03+j*.012,(rand()-.5)*.08,.075,[1,.82,.4]);
+                  }
+                  const bell=f=>{
+                    for(let j=0;j<120;j++){const v=Math.pow(rand(),.75),ph=rand()*TAU,r=.1+.3*Math.pow(v,1.5)+.07*THREE.MathUtils.smoothstep(v,.82,1);bead(f,Math.cos(ph)*r,-.2-v*.7,Math.sin(ph)*r,.095,[1,.78,.26]);}
+                    for(let j=0;j<24;j++){const ph=j/24*TAU;bead(f,Math.cos(ph)*.48,-.9,Math.sin(ph)*.48,.09,[1,.92,.6]);}
+                    for(let j=0;j<5;j++)bead(f,(rand()-.5)*.06,-.98-j*.02,(rand()-.5)*.06,.1,[.95,.25,.28]);
+                    for(let j=0;j<10;j++){const ph=j/10*TAU;bead(f,Math.cos(ph)*.07,-.1+Math.sin(ph)*.08,0,.06,[1,.9,.55]);}
+                  };
+                  const bow=(f,color,knot)=>{
+                    for(const side of [-1,1]) {
+                      const c=Math.cos(side*.3),s=Math.sin(side*.3);
+                      for(let j=0;j<56;j++){const rr=Math.sqrt(.25+.75*rand()),ph=rand()*TAU,ex=.28*rr*Math.cos(ph),ey=.17*rr*Math.sin(ph);bead(f,side*.27+ex*c-ey*s,.05+ex*s+ey*c,.05+.05*(1-rr),.085,color);}
+                      for(let j=0;j<26;j++){const t=rand();bead(f,side*(.05+.2*t)+(rand()-.5)*.1,-.06-.45*t,.03,.08,color);}
+                    }
+                    for(let j=0;j<14;j++){const ph=rand()*TAU,r=Math.sqrt(rand())*.09;bead(f,Math.cos(ph)*r,Math.sin(ph)*r,.11,.09,knot);}
+                  };
+                  const cane=f=>{
+                    // Hook over the rim, then a straight shaft; candy stripes spiral around the tube.
+                    const path=[];
+                    for(let i=0;i<=10;i++){const ang=i/10*Math.PI;path.push([.13+Math.cos(ang)*.13,Math.sin(ang)*.13,Math.cos(ang),Math.sin(ang)]);}
+                    for(let i=1;i<=18;i++)path.push([0,-i/18*.8,-1,0]);
+                    path.forEach(([px,py,nx,ny],i)=>{for(let k=0;k<6;k++){const ph=k/6*TAU,red=((i/path.length)*6+k/6)%1<.5;bead(f,px+nx*Math.cos(ph)*.05,py+ny*Math.cos(ph)*.05,Math.sin(ph)*.05,.075,red?[.95,.12,.2]:[1,1,1]);}});
+                  };
+                  // Rim decorations sit on scallop peaks: a red bow with a hanging gold bell, alternating with candy canes.
+                  tiers.forEach((tier,k)=>{
+                    const count=[6,5,4,3][k],rim=tier.R*1.045*1.02,y=tier.b-.5;
+                    for(let j=0;j<count;j++) {
+                      const a=Math.round((j/count*TAU+k*.55)/(TAU/9))*(TAU/9);
+                      if(j%2===0){bow(frame(y,a,rim+.3),[.95,.14,.3],[.75,.08,.2]);bell(frame(y-.15,a,rim+.38));}
+                      else cane(frame(y+.05,a,rim+.32));
+                    }
+                  });
+                  // Wrapped gifts with cross ribbons and little top bows; they stay under the skeleton while the tree scatters.
+                  const gifts=[[.35,6.2,1.9,1.5,1.7,[.95,.2,.3],[1,.84,.4]],[1.5,7.4,1.4,1.1,1.4,[.98,.94,.84],[.95,.2,.32]],[2.5,5.6,1.7,1.7,1.6,[.45,.72,1],[1,1,1]],
+                    [3.5,7.6,1.3,.95,1.3,[1,.55,.75],[1,.95,.75]],[4.5,6.1,2,1.2,1.8,[.35,.82,.55],[1,.84,.4]],[5.5,7.9,1.2,1.3,1.2,[1,.76,.3],[.95,.2,.32]]];
+                  for(const [angle,dist,w,h,d,boxColor,ribbonColor] of gifts) {
+                    const cx=Math.cos(angle)*dist,cz=Math.sin(angle)*dist,cy=groundY+h/2,yaw=angle+.4,c=Math.cos(yaw),s=Math.sin(yaw),bw=.13;
+                    const put=(lx,ly,lz,size,color)=>add(beads,cx+lx*c+lz*s,cy+ly,cz-lx*s+lz*c,{size,color,move:0});
+                    const total=2*d*h+2*w*h+w*d,n=Math.round(total*42);
+                    for(let i=0;i<n;i++) {
+                      let pick=rand()*total,lx=(rand()-.5)*w,ly=(rand()-.5)*h,lz=(rand()-.5)*d,ribbon;
+                      if((pick-=2*d*h)<0){lx=(pick<-d*h?-.5:.5)*w;ribbon=Math.abs(lz)<bw;}
+                      else if((pick-=2*w*h)<0){lz=(pick<-w*h?-.5:.5)*d;ribbon=Math.abs(lx)<bw;}
+                      else{ly=h/2;ribbon=Math.abs(lx)<bw||Math.abs(lz)<bw;}
+                      put(lx,ly,lz,.12,ribbon?ribbonColor:boxColor);
+                    }
+                    for(const side of [-1,1])for(let j=0;j<34;j++){const ph=j/34*TAU;put(side*(.2+.18*Math.cos(ph)),h/2+.15+.13*Math.sin(ph),.06*Math.sin(ph*2),.1,ribbonColor);}
+                    for(let j=0;j<8;j++)put((rand()-.5)*.12,h/2+.06,(rand()-.5)*.12,.11,ribbonColor);
+                  }
+                  const uniforms={uTime:{value:0},uProgress:{value:0},uVisibility:{value:0},uBuild:{value:buildUniform.value},uOrbit:{value:0},uOrbitBase:{value:0},uGather:{value:0},uFront:{value:-20},uColor:{value:new THREE.Color(particleTreeColor)},
+                    uProjection:{value:window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))},uPixelRatio:{value:renderer.getPixelRatio()}};
+                  // Per-particle staggered progress; cylindrical interpolation turns every path into a rising/landing spiral.
+                  const vertexShader=`attribute vec4 aScatter;attribute vec3 aColor;attribute vec4 aMeta;attribute float aSeed;attribute float aSize;attribute float aLanding;
+                    uniform float uTime;uniform float uProgress;uniform float uVisibility;uniform float uBuild;uniform float uOrbit;uniform float uOrbitBase;uniform float uGather;uniform float uFront;uniform float uProjection;uniform float uPixelRatio;uniform vec3 uColor;
+                    varying vec3 vColor;varying float vAlpha;varying float vSeed;
+                    void main(){
+                      float grow=smoothstep(aLanding,aLanding+.14,uBuild);
+                      float e=aMeta.y*smoothstep(aMeta.x,aMeta.x+.6,uProgress);
+                      float k=e*e*(3.-2.*e),arc=sin(3.14159265*e);
+                      vec3 h=position;float rh=length(h.xz);float ah=rh>1e-4?atan(h.z,h.x):0.;
+                      float orbit=mod(uOrbitBase*aScatter.w,6.2831853)+(uOrbit-uOrbitBase)*aScatter.w;
+                      // While gathering, paths swirl an extra half turn and pinch inward: a rising funnel instead of a straight pull.
+                      float a=ah+(aScatter.z+orbit)*k+uGather*arc*(1.4+fract(aSeed*2.3)*1.6);
+                      float r=mix(rh,aScatter.x,k)+arc*mix(.6+fract(aSeed*1.7)*1.8,-.28*mix(rh,aScatter.x,k),uGather);
+                      vec3 p=vec3(cos(a)*r,mix(h.y,aScatter.y,k)+arc*(1.+fract(aSeed*3.7)*2.4)*(1.+uGather*.8),sin(a)*r);
+                      p+=vec3(sin(aSeed*5.+uTime*1.1),cos(aSeed*7.+uTime*.9),sin(aSeed*3.+uTime*1.3))*(.012+.07*k);
+                      p.y+=(1.-grow)*1.4;
+                      vec4 view=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*view;
+                      float twinkle=.55+.45*pow(.5+.5*sin(uTime*(1.5+fract(aSeed*7.3)*1.6)+aSeed*11.),5.);
+                      float g=aMeta.z;
+                      float emphasis=g>1.5?.25+1.5*uProgress:(g>.5?1.+1.3*uProgress:(g<-.5?1.-.5*uProgress:1.));
+                      #ifdef SOLID
+                      twinkle=1.;
+                      #endif
+                      // Fusion front: a band of warm light climbing the tree, leaving a fading afterglow on what has landed.
+                      float d=h.y-uFront,band=uGather*exp(-d*d*.7),trail=uGather*(1.-step(0.,d))*exp(d*.45)*.45;
+                      float flight=uGather*arc*.6;
+                      gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-view.z)*(.8+twinkle*.3)*(1.+.4*arc)*(1.+.45*uProgress*step(.5,g))*(1.+band*.9),1.,MAX_SIZE);
+                      float lum=dot(aColor,vec3(.299,.587,.114));
+                      vColor=mix(mix(aColor,uColor*(.45+.75*lum),aMeta.w),vec3(1.,.93,.78),clamp(band*.65,0.,.65));
+                      // Resting tree is lifted brighter; the open galaxy stays at its former level.
+                      float rest=g<.5?mix(1.4,1.,uProgress):1.;
+                      #ifdef SOLID
+                      vColor*=1.+band*.6;band*=.25;trail=0.;
+                      #endif
+                      vAlpha=uVisibility*grow*twinkle*emphasis*rest*(1.+band*2.4+trail+flight);vSeed=aSeed;}`;
+                  const glowFragment=`varying vec3 vColor;varying float vAlpha;varying float vSeed;
+                    void main(){vec2 q=gl_PointCoord-.5;float r2=dot(q,q);if(r2>.25)discard;
+                      float core=exp(-r2*58.),halo=exp(-r2*13.)*.32;
+                      float flare=exp(-min(abs(q.x),abs(q.y))*70.)*exp(-sqrt(r2)*5.)*step(.93,fract(vSeed*17.17));
+                      float alpha=(core+halo+flare*.4)*(1.-smoothstep(.17,.25,r2))*vAlpha;
+                      if(alpha<.008)discard;
+                      gl_FragColor=vec4(vColor*(.72+core*1.25),min(alpha*.85,1.));}`;
+                  const beadFragment=`varying vec3 vColor;varying float vAlpha;varying float vSeed;
+                    void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.48||vAlpha<.02)discard;
+                      vec2 l=q-vec2(-.14,-.16);float spec=exp(-dot(l,l)*70.);
+                      float shade=.62+.38*(1.-smoothstep(0.,.55,length(q-vec2(-.08,-.1))));
+                      gl_FragColor=vec4(vColor*(shade*1.2+.12)*(1.-smoothstep(.36,.48,r)*.3)+spec*.6,min(vAlpha,1.));}`;
+                  function points(L,solid) {
+                    const g=new THREE.BufferGeometry();
+                    g.setAttribute('position',new THREE.Float32BufferAttribute(L.pos,3));
+                    g.setAttribute('aScatter',new THREE.Float32BufferAttribute(L.scatter,4));
+                    g.setAttribute('aColor',new THREE.Float32BufferAttribute(L.color,3));
+                    g.setAttribute('aMeta',new THREE.Float32BufferAttribute(L.meta,4));
+                    g.setAttribute('aSeed',new THREE.Float32BufferAttribute(L.seed,1));
+                    g.setAttribute('aSize',new THREE.Float32BufferAttribute(L.size,1));
+                    g.setAttribute('aLanding',new THREE.Float32BufferAttribute(L.landing,1));
+                    const p=new THREE.Points(g,new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader:solid?beadFragment:glowFragment,
+                      defines:solid?{SOLID:'',MAX_SIZE:'16.'}:{MAX_SIZE:'28.'},transparent:true,depthWrite:solid,toneMapped:false,
+                      ...(solid?{}:{blending:THREE.AdditiveBlending})}));
+                    p.frustumCulled=false;return p;
+                  }
+                  particleTreePoints=points(glow,false);particleTreePoints.name='pure-particle-christmas-tree';particleTreePoints.renderOrder=3;
+                  // Beads draw first and write depth, so glow behind an ornament is hidden while glow in front still adds light.
+                  const ornamentBeads=points(beads,true);ornamentBeads.name='pure-particle-ornaments';ornamentBeads.renderOrder=2;
+                  particleTreePoints.add(ornamentBeads);mainGroup.add(particleTreePoints);
+                }
                 function treeSpot(i) {
                     const fraction=Math.sin((i+1)*127.1)*43758.5453;
                     const l=canopyLayers[i%9],y=l.y+.25+(fraction-Math.floor(fraction))*1.4,r=l.radius*(1-(y-l.y)/l.height)+.6,a=i*2.39996323;
@@ -6986,19 +7426,19 @@ void main() {
                   const curve=new THREE.CatmullRomCurve3(path);
                   // Warm halo around the gold skeleton: soft additive shell, brightest at its core, with light pulses travelling along it.
                   spiralHalo=new THREE.Mesh(new THREE.TubeGeometry(curve,600,.24,6,false),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-                    uniforms:{uGlow:{value:0},uTime:{value:0}},
+                    uniforms:{uGlow:{value:0},uTime:{value:0},uColor:{value:skeletonGlowBaseColor.clone()}},
                     vertexShader:`varying vec3 vN;varying vec3 vV;varying float vU;
                       void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vU=uv.x;gl_Position=projectionMatrix*mv;}`,
-                    fragmentShader:`uniform float uGlow;uniform float uTime;varying vec3 vN;varying vec3 vV;varying float vU;
+                    fragmentShader:`uniform float uGlow;uniform float uTime;uniform vec3 uColor;varying vec3 vN;varying vec3 vV;varying float vU;
                       void main(){float core=pow(abs(dot(normalize(vN),normalize(vV))),2.2);
                       float pulse=.72+.28*sin(vU*150.-uTime*4.5)+.35*pow(.5+.5*sin(vU*23.-uTime*1.7),12.);
                       float a=uGlow*core*pulse*.5;if(a<.003)discard;
-                      gl_FragColor=vec4(vec3(1.,.76,.3)*(1.1+core*.9),a);}`}));
+                      gl_FragColor=vec4(uColor*(1.1+core*.9),a);}`}));
                   spiralHalo.name='skeleton-warm-halo';spiralHalo.frustumCulled=false;spiralHalo.visible=false;spiralHalo.renderOrder=2;mainGroup.add(spiralHalo);
                   for(let i=0;i<1100;i++) {
                     const p=curve.getPoint(i/1099);lampPositions.push(p.x,p.y,p.z);lampSeeds.push(i*.173);lampSizes.push(i%19===0?.34:i%7===0?.26:.14);lampColors.push(...(i%19===0?[1,.82,.38]:[1,.64,.1]));
                   }
-                  spiralLights=new THREE.Points(geometry(lampPositions,lampSeeds,lampSizes,lampColors),material());spiralLights.frustumCulled=false;mainGroup.add(spiralLights);
+                  spiralLights=new THREE.Points(geometry(lampPositions,lampSeeds,lampSizes,lampColors),material());spiralLights.userData.particleTreeBaseColors=new Float32Array(lampColors);spiralLights.frustumCulled=false;mainGroup.add(spiralLights);
                   // Opening skeleton: golden stardust spirals in and settles onto the ribbon just as its front arrives.
                   const ribbonLengths=curve.getLengths(512);ribbonArc=ribbonLengths.map(l=>l/ribbonLengths[512]);
                   const rp=[],ra=[],rf=[],rs=[],rz=[],rc=[];
@@ -7024,7 +7464,7 @@ void main() {
                       float near=smoothstep(.6,1.,local)*(1.-smoothstep(0.,.05,landed));
                       gl_PointSize=clamp(aSize*uProjection*uPixelRatio/max(1.,-p.z)*(1.+near*1.6),1.,20.);
                       vColor=aColor;vSeed=aSeed;vAlpha=uAmount*smoothstep(0.,.3,local)*(1.-smoothstep(0.,.07,landed))*(.5+.5*wave)*(1.+near);}`}));
-                  ribbonStream.name='opening-ribbon-stream';ribbonStream.frustumCulled=false;ribbonStream.visible=false;mainGroup.add(ribbonStream);
+                  ribbonStream.userData.particleTreeBaseColors=new Float32Array(rc);ribbonStream.name='opening-ribbon-stream';ribbonStream.frustumCulled=false;ribbonStream.visible=false;mainGroup.add(ribbonStream);
                   // Opening star: stardust swirls around the crown and condenses into the five-point outline.
                   const starBatch=batches.find(b=>b.mesh.name==='faceted-five-point-star'),starVerts=starBatch.mesh.geometry.attributes.position;
                   const outline=Array.from({length:10},(_,i)=>{const a=Math.PI/2+i*Math.PI/5,r=i%2?.43:1;return [Math.cos(a)*r,Math.sin(a)*r];});
@@ -7163,6 +7603,7 @@ void main() {
                       vColor=aColor;vSeed=aSeed;vAlpha=(1.-leaf)*uBrightness*(.3+.7*pow(wave,2.)+accent*vGlint*.38)*(1.+impulse*.8);}`});
                   galaxyPoints=new THREE.Points(g,m);galaxyPoints.name='dream-galaxy';galaxyPoints.frustumCulled=false;mainGroup.add(galaxyPoints);
                   createDreamGifts();
+                  updateParticleTreeSkeletonColor();
                 }
                 function createDreamGifts() {
                   const box=new THREE.BoxGeometry(1,1,1),ribbonA=new THREE.BoxGeometry(1.025,1.025,.14),ribbonB=new THREE.BoxGeometry(.14,1.04,1.025);
@@ -7575,7 +8016,7 @@ void main() {
                     const halfH=camera.position.z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
                     if(skyBackdrop){skyBackdrop.scale.set(180*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect,180*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)),1);skyBackdrop.material.uniforms.uAspect.value=camera.aspect;}
                     if(galaxyPoints)galaxyPoints.material.uniforms.uRadius.value=THREE.MathUtils.clamp(halfH*Math.min(camera.aspect,1.35)*1.1,21.25,36.25)*galaxySettings.range;
-                    for(const points of [dustPoints,spiralLights,galaxyPoints])if(points)points.material.uniforms.uProjection.value=window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+                    for(const points of [dustPoints,spiralLights,galaxyPoints,particleTreePoints])if(points)points.material.uniforms.uProjection.value=window.innerHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
                   }
                   window.addEventListener('resize',resizeView);resizeView();
                   document.getElementById('file-input').addEventListener('change',e=>{Array.from(e.target.files).forEach(f=>{const r=new FileReader();r.onload=ev=>{const i=new Image();i.src=ev.target.result;i.onload=()=>{const id=savePhotoToDB(ev.target.result);createPhotoTexture(ev.target.result,id)}};r.readAsDataURL(f)})});
