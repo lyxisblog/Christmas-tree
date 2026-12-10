@@ -5378,7 +5378,7 @@ void main() {
                 let starParticles, ribbonStream, ribbonArc, fireworkPoints, fireworkStarts=[], spiralHalo, haloLevel=0;
                 let particleTreePoints=null,particleTreeProgress=0,particleTreeVisibility=0,particleTreeEnabled=false,particleTreeColor='#f4c9ff';
                 const particleGather={age:0,amount:0};let photoFade=1,photoOpacityApplied=1;
-                const handWand={active:false,target:new THREE.Vector3(),velocity:new THREE.Vector3(),lastTarget:new THREE.Vector3(),lastAt:0,lastColorAt:0,strength:0,color:new THREE.Color('#ff69b4')};
+                const handWand={active:false,target:new THREE.Vector3(),velocity:new THREE.Vector3(),lastTarget:new THREE.Vector3(),colorAnchor:new THREE.Vector2(),lastAt:0,lastColorAt:0,strength:0,color:new THREE.Color('#ff69b4')};
                 const particleTreeColorValue=new THREE.Color(particleTreeColor),skeletonGlowBaseColor=new THREE.Color(1,.76,.3);
                 const ribbonBaseColor=new THREE.Color(0xffbb32).multiplyScalar(1.35);
                 // Opening tree-build animation. Defaults are the accepted look.
@@ -8006,10 +8006,8 @@ void main() {
                 const gesture={pinch:false,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0};
                 const wandNdc=new THREE.Vector2(),wandForward=new THREE.Vector3(),wandCameraPosition=new THREE.Vector3(),wandPlanePoint=new THREE.Vector3(),wandToPlane=new THREE.Vector3(),wandLocalTarget=new THREE.Vector3();
                 function updateHandWand(active,x,y,now) {
-                  const wasActive=handWand.active;
                   handWand.active=active;
                   if(!active){handWand.lastAt=0;return;}
-                  if(!wasActive){handWand.color.set('#ff69b4');handWand.lastColorAt=0;}
                   camera.updateMatrixWorld(true);
                   wandCameraPosition.setFromMatrixPosition(camera.matrixWorld);
                   camera.getWorldDirection(wandForward);
@@ -8025,11 +8023,16 @@ void main() {
                   mainGroup.worldToLocal(wandLocalTarget);
                   if(handWand.lastAt&&now>handWand.lastAt) {
                     handWand.velocity.subVectors(wandLocalTarget,handWand.lastTarget).multiplyScalar(1000/Math.max(16,now-handWand.lastAt)).clampLength(0,20);
-                    if(handWand.velocity.length()>.5&&now-handWand.lastColorAt>180) {
+                    if(now-handWand.lastColorAt>=180&&Math.hypot(x-handWand.colorAnchor.x,y-handWand.colorAnchor.y)>10&&handWand.velocity.length()>.8) {
                       handWand.color.setHSL(Math.random(),.75+Math.random()*.25,.5+Math.random()*.2);
+                      handWand.colorAnchor.set(x,y);
                       handWand.lastColorAt=now;
                     }
-                  } else handWand.velocity.set(0,0,0);
+                  } else {
+                    handWand.velocity.set(0,0,0);
+                    handWand.colorAnchor.set(x,y);
+                    handWand.lastColorAt=now-180;
+                  }
                   handWand.target.copy(wandLocalTarget);
                   handWand.lastTarget.copy(wandLocalTarget);
                   handWand.lastAt=now;
