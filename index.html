@@ -5664,7 +5664,7 @@ void main() {
                   openingShot.active=true;openingShot.start=performance.now();cinematicActive=false;
                 };
                 // Camera gesture bindings: each action owns exactly one hand shape (the hidden one-finger heart is not configurable).
-                const GESTURE_SHAPES={open:{icon:'🖐️',name:'张掌',short:'张掌'},fist:{icon:'✊',name:'握拳',short:'握拳'},v:{icon:'✌️',name:'V 手势',short:'比 V'},pinch:{icon:'🤏',name:'捏合',short:'捏合'},rock:{icon:'🤘',name:'摇滚手势',short:'比摇滚'},thumb:{icon:'👍',name:'点赞',short:'点赞'}};
+                const GESTURE_SHAPES={open:{icon:'🖐️',name:'张掌',short:'张掌'},fist:{icon:'✊',name:'握拳',short:'握拳'},v:{icon:'✌️',name:'V 手势',short:'比 V'},pinch:{icon:'🤏',name:'捏合',short:'捏合'},rock:{icon:'🤘',name:'摇滚手势',short:'比摇滚'}};
                 const GESTURE_ACTIONS=[['scatter','散开（梦境）'],['gather','聚合（成树）'],['rotate','移动旋转'],['grab','捏取照片 · 切换照片 · 返回星河']];
                 const GESTURE_DEFAULTS={scatter:'open',gather:'fist',rotate:'v',grab:'pinch'};
                 const gestureBindings={...GESTURE_DEFAULTS};
@@ -8125,11 +8125,7 @@ void main() {
                   const v=fingers[0]&&fingers[1]&&!fingers[2]&&!fingers[3]&&distance(lm[8],lm[12])/palmSize>.35;
                   const thumbFolded=distance(lm[4],lm[9])/palmSize<1.35;
                   const rock=fingers[0]&&!fingers[1]&&!fingers[2]&&fingers[3];
-                  const thumbExtended=!thumbFolded&&distance(lm[4],lm[5])/palmSize>.9&&distance(lm[4],lm[0])>distance(lm[3],lm[0])*1.05;
-                  // MediaPipe image-space y increases downward, so an upward thumb has a positive rise.
-                  const thumbVertical=(lm[2].y-lm[4].y)/palmSize;
-                  const thumbUp=extended===0&&thumbExtended&&thumbVertical>.18;
-                  const kind=pinch?'pinch':v?'v':rock?'rock':extended>=3?'open':extended===0&&thumbFolded&&now>gesture.protectUntil?'fist':thumbUp?'thumb':'neutral';
+                  const kind=pinch?'pinch':v?'v':rock?'rock':extended>=3?'open':extended===0&&thumbFolded&&now>gesture.protectUntil?'fist':'neutral';
                   const binding=gestureBindings,pinchGrab=binding.grab==='pinch';
                   // Pinch already carries its own release grace; other grab shapes get the same 100 ms tolerance here.
                   const grabNow=kind===binding.grab;
@@ -8137,6 +8133,9 @@ void main() {
                   else if(gesture.grab&&!gesture.grabRelease)gesture.grabRelease=now;
                   const grab=grabNow||(!pinchGrab&&gesture.grab&&now-gesture.grabRelease<100);
                   const action=grab?'grab':kind===binding.scatter?'scatter':kind===binding.gather?'gather':kind===binding.rotate?'rotate':'neutral';
+                  // The pinch midpoint is more reliable than the index tip for small photo targets.
+                  const photoX=pinchGrab?(1-(lm[4].x+lm[8].x)*.5)*window.innerWidth:x;
+                  const photoY=pinchGrab?(lm[4].y+lm[8].y)*.5*window.innerHeight:y;
                   cursor.classList.toggle('pinching',grab);
                   const pointGesture=STATE.mode==='SCATTER'&&fingers[0]&&extended===1&&!pinch&&!grab&&action==='neutral';
                   if(pointGesture){if(gesture.wandSince===null)gesture.wandSince=now;}else gesture.wandSince=null;
@@ -8148,15 +8147,23 @@ void main() {
                   const wasGrab=gesture.grab;
                   gesture.rotating=false;
                   if(grab&&!wasGrab){
-                    gesture.startX=x;gesture.startY=y;gesture.travel=0;gesture.startTime=now;gesture.pinchDone=false;
-                    gesture.target=STATE.mode==='TREE'?null:handPhotoAt(x/window.innerWidth*2-1,1-y/window.innerHeight*2);
-                    if(!gesture.target&&STATE.mode!=='FOCUS'&&gesture.hover&&now-gesture.hoverTime<200)gesture.target=gesture.hover;
+                    gesture.startX=photoX;gesture.startY=photoY;gesture.travel=0;gesture.startTime=now;gesture.pinchDone=false;
+                    gesture.target=STATE.mode==='TREE'?null:handPhotoAt(photoX/window.innerWidth*2-1,1-photoY/window.innerHeight*2);
+                    if(!gesture.target&&!pinchGrab&&STATE.mode!=='FOCUS'&&gesture.hover&&now-gesture.hoverTime<200)gesture.target=gesture.hover;
                     gesture.mode=STATE.mode;gesture.focus=STATE.focusTarget;
                   }
-                  if(grab)gesture.travel=Math.max(gesture.travel,Math.hypot(x-gesture.startX,y-gesture.startY));
+                  // Keep resolving a held pinch after an initial miss so it can still acquire a photo.
+                  if(grab&&pinchGrab&&!gesture.pinchDone&&STATE.mode!=='TREE'){
+                    const target=handPhotoAt(photoX/window.innerWidth*2-1,1-photoY/window.innerHeight*2);
+                    if(target)gesture.target=target;
+                  }
+                  if(grab)gesture.travel=Math.max(gesture.travel,Math.hypot(photoX-gesture.startX,photoY-gesture.startY));
                   if(grab&&!gesture.pinchDone&&now-gesture.startTime>=100&&now>gesture.cooldown){
-                    if(gesture.mode===STATE.mode&&gesture.focus===STATE.focusTarget)handPhotoTap(gesture.target);
-                    gesture.pinchDone=true;gesture.cooldown=now+220;if(pinchGrab)gesture.protectUntil=now+900;
+                    if(gesture.mode!==STATE.mode||gesture.focus!==STATE.focusTarget)gesture.pinchDone=true;
+                    else if(STATE.mode==='TREE')gesture.pinchDone=true;
+                    else if(gesture.target||STATE.mode==='FOCUS'){handPhotoTap(gesture.target);gesture.pinchDone=true;}
+                    if(gesture.pinchDone){gesture.cooldown=now+220;if(pinchGrab)gesture.protectUntil=now+900;}
+                    else gesture.cooldown=now+120;
                   }
                   if(!grab&&wasGrab){
                     gesture.target=null;gesture.lastX=null;gesture.lastY=null;
