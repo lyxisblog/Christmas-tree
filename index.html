@@ -8051,7 +8051,7 @@ void main() {
                   }
                   requestAnimationFrame(predictWebcam);
                 }
-                const gesture={pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0};
+                const gesture={pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0,wandSince:null};
                 const wandNdc=new THREE.Vector2(),wandForward=new THREE.Vector3(),wandCameraPosition=new THREE.Vector3(),wandPlanePoint=new THREE.Vector3(),wandToPlane=new THREE.Vector3(),wandLocalTarget=new THREE.Vector3();
                 function updateHandWand(active,x,y,now) {
                   handWand.active=active;
@@ -8100,7 +8100,7 @@ void main() {
                 }
                 function resetHand() {
                   handWand.active=false;handWand.lastAt=0;
-                  STATE.hand.detected=false;Object.assign(gesture,{pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,pinchDone:false,releaseSince:0,hover:null,hoverTime:0,protectUntil:performance.now()+900});
+                  STATE.hand.detected=false;Object.assign(gesture,{pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,pinchDone:false,releaseSince:0,hover:null,hoverTime:0,protectUntil:performance.now()+900,wandSince:null});
                   document.getElementById('hand-cursor').classList.add('hidden');
                 }
                 function processGestures(r) {
@@ -8119,20 +8119,16 @@ void main() {
                   let x=(1-lm[8].x)*window.innerWidth,y=lm[8].y*window.innerHeight;
                   const px=(1-lm[9].x)*window.innerWidth,py=lm[9].y*window.innerHeight;
                   STATE.hand.detected=true;STATE.hand.x=1-lm[9].x*2;STATE.hand.y=lm[9].y*2-1;
-                  cursor.classList.remove('hidden');cursor.style.left=x+'px';cursor.style.top=y+'px';
+                  cursor.classList.remove('hidden');
                   const fingers=[[8,6],[12,10],[16,14],[20,18]].map(([tip,joint])=>distance(lm[tip],lm[0])>distance(lm[joint],lm[0])*1.15);
                   const extended=fingers.filter(Boolean).length;
-                  const wand=STATE.mode==='SCATTER'&&extended===1;
-                  if(wand) {
-                    const fingertip=[8,12,16,20][fingers.findIndex(Boolean)];
-                    x=(1-lm[fingertip].x)*window.innerWidth;y=lm[fingertip].y*window.innerHeight;
-                    cursor.style.left=x+'px';cursor.style.top=y+'px';
-                  }
-                  updateHandWand(wand,x,y,now);
                   const v=fingers[0]&&fingers[1]&&!fingers[2]&&!fingers[3]&&distance(lm[8],lm[12])/palmSize>.35;
                   const thumbFolded=distance(lm[4],lm[9])/palmSize<1.35;
                   const rock=fingers[0]&&!fingers[1]&&!fingers[2]&&fingers[3];
-                  const thumbUp=extended===0&&!thumbFolded&&distance(lm[4],lm[5])/palmSize>.9&&distance(lm[4],lm[0])>distance(lm[3],lm[0])*1.05;
+                  const thumbExtended=!thumbFolded&&distance(lm[4],lm[5])/palmSize>.9&&distance(lm[4],lm[0])>distance(lm[3],lm[0])*1.05;
+                  // MediaPipe image-space y increases downward, so an upward thumb has a positive rise.
+                  const thumbVertical=(lm[2].y-lm[4].y)/palmSize;
+                  const thumbUp=extended===0&&thumbExtended&&thumbVertical>.18;
                   const kind=pinch?'pinch':v?'v':rock?'rock':extended>=3?'open':extended===0&&thumbFolded&&now>gesture.protectUntil?'fist':thumbUp?'thumb':'neutral';
                   const binding=gestureBindings,pinchGrab=binding.grab==='pinch';
                   // Pinch already carries its own release grace; other grab shapes get the same 100 ms tolerance here.
@@ -8142,6 +8138,13 @@ void main() {
                   const grab=grabNow||(!pinchGrab&&gesture.grab&&now-gesture.grabRelease<100);
                   const action=grab?'grab':kind===binding.scatter?'scatter':kind===binding.gather?'gather':kind===binding.rotate?'rotate':'neutral';
                   cursor.classList.toggle('pinching',grab);
+                  const pointGesture=STATE.mode==='SCATTER'&&fingers[0]&&extended===1&&!pinch&&!grab&&action==='neutral';
+                  if(pointGesture){if(gesture.wandSince===null)gesture.wandSince=now;}else gesture.wandSince=null;
+                  // Require a stable index-only pose so a pinch transition cannot flash the heart wand.
+                  const wand=pointGesture&&now-gesture.wandSince>=180;
+                  if(wand){x=(1-lm[8].x)*window.innerWidth;y=lm[8].y*window.innerHeight;}
+                  cursor.style.left=x+'px';cursor.style.top=y+'px';
+                  updateHandWand(wand,x,y,now);
                   const wasGrab=gesture.grab;
                   gesture.rotating=false;
                   if(grab&&!wasGrab){
