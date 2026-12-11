@@ -988,9 +988,8 @@
           <article class="gesture-card">
             <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">☝️</span></div>
             <div class="gesture-copy">
-              <strong>单指绘心与旋转</strong>
+              <strong>单指旋转</strong>
               <span>拖动画面旋转圣诞树</span>
-              <span>星河中伸出一根手指绘制粒子心形</span>
             </div>
           </article>
           <article class="gesture-card">
@@ -1013,8 +1012,8 @@
             <div class="gesture-visual" aria-hidden="true"><span class="hand-icon">🖐️</span></div>
             <div class="gesture-copy">
               <strong>摄像头手势</strong>
-              <span>张掌散开 · 握拳聚合 · V 手势旋转</span>
-              <span>捏取照片，切换照片或返回星河</span>
+              <span id="guide-gesture-modes">张掌散开 · 握拳聚合 · V 手势旋转</span>
+              <span id="guide-gesture-grab">捏取照片，切换照片或返回星河</span>
             </div>
           </article>
         </div>
@@ -1403,7 +1402,7 @@
       </div>
     </div>
     <div id="gesture-hint">正在初始化系统...</div>
-    <div id="interaction-help"><strong>轻触圣诞树，让梦铺成星河 · 再次轻触，把星光收进树梢</strong><br />拖动旋转 · 松手上下回正 · Space 聚合 · Z 梦境 · X 抓取照片<br />摄像头：张掌散开 · 握拳聚合 · V 手势移动旋转<br />短捏照片选中 · 捏当前照片看下一张 · 捏空白返回星河</div>
+    <div id="interaction-help"><strong>轻触圣诞树，让梦铺成星河 · 再次轻触，把星光收进树梢</strong><br />拖动旋转 · 松手上下回正 · Space 聚合 · Z 梦境 · X 抓取照片<br /><span id="gesture-help-modes">摄像头：张掌散开 · 握拳聚合 · V 手势移动旋转</span><br /><span id="gesture-help-grab">短捏照片选中 · 捏当前照片看下一张 · 捏空白返回星河</span></div>
     <div id="hand-cursor" class="hidden"></div>
     <div id="webcam-wrapper">
       <canvas id="webcam-canvas" width="320" height="240"></canvas>
@@ -5458,9 +5457,9 @@ void main() {
                 function updateCinematicCamera(dt) {
                   if(!cinematicActive)return;
                   const widthFit=Math.max(52,14/(Math.tan(THREE.MathUtils.degToRad(21))*camera.aspect));
-                  const shots={tree:[[0,3,widthFit],[0,1,0]],valley:[[0,80,112],[0,53,-150]],ridge:[[-65,40,12],[10,8,-78]],cabin:[[-17,-1,-14],[-32,valleyHeight(-32,-48)+2,-48]],summit:[[18,46,-40],[-18,42,-156]]};
+                  const shots={tree:[[0,3,widthFit],[0,1,0]],valley:[[8,24,72],[-5,5,-18]],ridge:[[-65,40,12],[10,8,-78]],cabin:[[-17,-1,-14],[-32,valleyHeight(-32,-48)+2,-48]],summit:[[18,46,-40],[-18,42,-156]]};
                   const shot=shots[valleyState.view];shotPosition.fromArray(shot[0]);
-                  if(camera.aspect<1&&valleyState.view!=='tree')shotPosition.z+=22;
+                  if(camera.aspect<1&&valleyState.view==='valley')shotPosition.z+=18;else if(camera.aspect<1&&valleyState.view!=='tree')shotPosition.z+=22;
                   if(valleyState.parallax&&STATE.mode!=='FOCUS'){shotPosition.x+=valleyState.pointerX*2.2;shotPosition.y-=valleyState.pointerY*1.2;}
                   const blend=1-Math.exp(-dt*2.2);camera.position.lerp(shotPosition,blend);shotTarget.lerp(new THREE.Vector3(...shot[1]),blend);camera.lookAt(shotTarget);camera.updateMatrixWorld(true);
                   if(valleyState.view==='tree'&&!valleyState.parallax&&camera.position.distanceTo(shotPosition)<.001&&shotTarget.distanceTo(new THREE.Vector3(0,1,0))<.001){camera.position.copy(shotPosition);shotTarget.set(0,1,0);camera.lookAt(shotTarget);cinematicActive=false;}
@@ -5664,6 +5663,40 @@ void main() {
                   openingShot.replay=true;openingShot.resolve=null;openingShot.duration=buildSettings.duration*1000;fireworks.fired=false;fireworks.clock=99;
                   openingShot.active=true;openingShot.start=performance.now();cinematicActive=false;
                 };
+                // Camera gesture bindings: each action owns exactly one hand shape (the hidden one-finger heart is not configurable).
+                const GESTURE_SHAPES={open:{icon:'🖐️',name:'张掌',short:'张掌'},fist:{icon:'✊',name:'握拳',short:'握拳'},v:{icon:'✌️',name:'V 手势',short:'比 V'},pinch:{icon:'🤏',name:'捏合',short:'捏合'},rock:{icon:'🤘',name:'摇滚手势',short:'比摇滚'},thumb:{icon:'👍',name:'点赞',short:'点赞'}};
+                const GESTURE_ACTIONS=[['scatter','散开（梦境）'],['gather','聚合（成树）'],['rotate','移动旋转'],['grab','捏取照片 · 切换照片 · 返回星河']];
+                const GESTURE_DEFAULTS={scatter:'open',gather:'fist',rotate:'v',grab:'pinch'};
+                const gestureBindings={...GESTURE_DEFAULTS};
+                try{
+                  const saved=JSON.parse(localStorage.getItem('v16_gesture_bindings')||'null');
+                  const values=saved&&GESTURE_ACTIONS.map(([action])=>saved[action]);
+                  if(values&&values.every(v=>Object.hasOwn(GESTURE_SHAPES,v))&&new Set(values).size===values.length)GESTURE_ACTIONS.forEach(([action],i)=>gestureBindings[action]=values[i]);
+                }catch{}
+                function syncGestureBindingUI() {
+                  const name=action=>GESTURE_SHAPES[gestureBindings[action]].name;
+                  for(const [action] of GESTURE_ACTIONS){const select=document.getElementById('gesture-bind-'+action);if(select)select.value=gestureBindings[action];}
+                  const pinchGrab=gestureBindings.grab==='pinch',grabName=name('grab');
+                  const set=(id,text)=>{const el=document.getElementById(id);if(el)el.textContent=text;};
+                  set('gesture-help-modes',`摄像头：${name('scatter')}散开 · ${name('gather')}聚合 · ${name('rotate')}移动旋转`);
+                  set('gesture-help-grab',pinchGrab?'短捏照片选中 · 捏当前照片看下一张 · 捏空白返回星河':`${grabName}对准照片选中 · ${grabName}对准当前照片看下一张 · ${grabName}对准空白返回星河`);
+                  set('guide-gesture-modes',`${name('scatter')}散开 · ${name('gather')}聚合 · ${name('rotate')}旋转`);
+                  set('guide-gesture-grab',pinchGrab?'捏取照片，切换照片或返回星河':`${grabName}取照片，切换照片或返回星河`);
+                }
+                window.setGestureBinding=(action,shape)=>{
+                  if(!Object.hasOwn(gestureBindings,action)||!Object.hasOwn(GESTURE_SHAPES,shape))return;
+                  // Picking a shape already in use swaps the two actions, so no shape ever triggers two functions.
+                  const other=Object.keys(gestureBindings).find(key=>key!==action&&gestureBindings[key]===shape);
+                  if(other)gestureBindings[other]=gestureBindings[action];
+                  gestureBindings[action]=shape;
+                  try{localStorage.setItem('v16_gesture_bindings',JSON.stringify(gestureBindings));}catch{}
+                  syncGestureBindingUI();
+                };
+                window.resetGestureBindings=()=>{
+                  Object.assign(gestureBindings,GESTURE_DEFAULTS);
+                  try{localStorage.removeItem('v16_gesture_bindings');}catch{}
+                  syncGestureBindingUI();
+                };
 
                 function setupStudioControls() {
                   const sidebar=document.getElementById('left-sidebar');
@@ -5752,12 +5785,27 @@ void main() {
                   move('input-line1',personal);move('font-select',personal,null);move('slider-fontsize',personal);
                   personal.append(document.getElementById('music-url-controls'));
                   personal.append(document.getElementById('play-btn').parentElement);move('slider-volume',personal);
-                  const media=section('05  ·  照片与摄像头');media.classList.add('studio-actions');
+                  const media=section('05  ·  照片与分享');media.classList.add('studio-actions');
                   Array.from(resources.children).filter(n=>n.tagName==='LABEL'||n.tagName==='BUTTON').forEach(n=>media.append(n));
-                  // The preview remains optional; move its activation into the same inspector.
-                  const gestureButton=document.getElementById('enable-gestures');gestureButton.removeAttribute('style');media.append(gestureButton);
                   media.append(document.getElementById('export-btn'));
                   media.insertAdjacentHTML('beforeend','<p id="export-status" class="studio-note" role="status" aria-live="polite">照片和上传的音乐保存在此浏览器；文字设置会自动保存。分享时请导出分享版 HTML，照片、音乐和祝福文字会随文件一起打包。</p>');
+                  // The preview remains optional; its activation and visibility live with the gesture bindings.
+                  const gesturePanel=section('06  ·  手势自定义');
+                  const gestureActions=document.createElement('div');gestureActions.className='studio-actions';
+                  const gestureButton=document.getElementById('enable-gestures');gestureButton.removeAttribute('style');
+                  gestureActions.append(gestureButton,document.getElementById('toggle-cam-btn'));gesturePanel.append(gestureActions);
+                  for(const [action,title] of GESTURE_ACTIONS){
+                    const row=document.createElement('div');row.className='control-row';
+                    const label=document.createElement('label');label.className='control-label';label.htmlFor='gesture-bind-'+action;label.textContent=title;label.style.display='block';label.style.marginBottom='4px';
+                    const select=document.createElement('select');select.id=label.htmlFor;select.className='input-glass';select.style.width='100%';
+                    for(const [key,shape] of Object.entries(GESTURE_SHAPES)){const option=document.createElement('option');option.value=key;option.textContent=shape.icon+'  '+shape.name;select.append(option);}
+                    select.addEventListener('change',()=>window.setGestureBinding(action,select.value));
+                    row.append(label,select);gesturePanel.append(row);
+                  }
+                  const resetGestures=document.createElement('button');resetGestures.type='button';resetGestures.className='elegant-btn';resetGestures.id='reset-gesture-bindings';resetGestures.style.width='100%';resetGestures.textContent='恢复默认手势';
+                  resetGestures.addEventListener('click',()=>window.resetGestureBindings());gesturePanel.append(resetGestures);
+                  gesturePanel.insertAdjacentHTML('beforeend','<p class="studio-note">为每项功能选择一种手势，实时生效，功能本身不变。所选手势已被其他功能使用时，两项会自动互换。设置保存在此浏览器。</p>');
+                  syncGestureBindingUI();
                   custom.remove();interaction.remove();resources.remove();dock.remove();
                   sidebar.insertAdjacentHTML('beforeend','<div class="studio-footer">REALTIME 3D · TOUCH / MOUSE / HAND</div>');
                   bgmAudio.volume=1;document.getElementById('slider-volume').value='100';
@@ -8003,7 +8051,7 @@ void main() {
                   }
                   requestAnimationFrame(predictWebcam);
                 }
-                const gesture={pinch:false,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0};
+                const gesture={pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0};
                 const wandNdc=new THREE.Vector2(),wandForward=new THREE.Vector3(),wandCameraPosition=new THREE.Vector3(),wandPlanePoint=new THREE.Vector3(),wandToPlane=new THREE.Vector3(),wandLocalTarget=new THREE.Vector3();
                 function updateHandWand(active,x,y,now) {
                   handWand.active=active;
@@ -8052,7 +8100,7 @@ void main() {
                 }
                 function resetHand() {
                   handWand.active=false;handWand.lastAt=0;
-                  STATE.hand.detected=false;Object.assign(gesture,{pinch:false,lastX:null,lastY:null,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,pinchDone:false,releaseSince:0,hover:null,hoverTime:0,protectUntil:performance.now()+900});
+                  STATE.hand.detected=false;Object.assign(gesture,{pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,pinchDone:false,releaseSince:0,hover:null,hoverTime:0,protectUntil:performance.now()+900});
                   document.getElementById('hand-cursor').classList.add('hidden');
                 }
                 function processGestures(r) {
@@ -8071,7 +8119,7 @@ void main() {
                   let x=(1-lm[8].x)*window.innerWidth,y=lm[8].y*window.innerHeight;
                   const px=(1-lm[9].x)*window.innerWidth,py=lm[9].y*window.innerHeight;
                   STATE.hand.detected=true;STATE.hand.x=1-lm[9].x*2;STATE.hand.y=lm[9].y*2-1;
-                  cursor.classList.remove('hidden');cursor.classList.toggle('pinching',pinch);cursor.style.left=x+'px';cursor.style.top=y+'px';
+                  cursor.classList.remove('hidden');cursor.style.left=x+'px';cursor.style.top=y+'px';
                   const fingers=[[8,6],[12,10],[16,14],[20,18]].map(([tip,joint])=>distance(lm[tip],lm[0])>distance(lm[joint],lm[0])*1.15);
                   const extended=fingers.filter(Boolean).length;
                   const wand=STATE.mode==='SCATTER'&&extended===1;
@@ -8083,38 +8131,48 @@ void main() {
                   updateHandWand(wand,x,y,now);
                   const v=fingers[0]&&fingers[1]&&!fingers[2]&&!fingers[3]&&distance(lm[8],lm[12])/palmSize>.35;
                   const thumbFolded=distance(lm[4],lm[9])/palmSize<1.35;
-                  const kind=pinch?'pinch':v?'rotate':extended>=3?'open':extended===0&&thumbFolded&&now>gesture.protectUntil?'fist':'neutral';
-                  const wasPinch=gesture.pinch;
+                  const rock=fingers[0]&&!fingers[1]&&!fingers[2]&&fingers[3];
+                  const thumbUp=extended===0&&!thumbFolded&&distance(lm[4],lm[5])/palmSize>.9&&distance(lm[4],lm[0])>distance(lm[3],lm[0])*1.05;
+                  const kind=pinch?'pinch':v?'v':rock?'rock':extended>=3?'open':extended===0&&thumbFolded&&now>gesture.protectUntil?'fist':thumbUp?'thumb':'neutral';
+                  const binding=gestureBindings,pinchGrab=binding.grab==='pinch';
+                  // Pinch already carries its own release grace; other grab shapes get the same 100 ms tolerance here.
+                  const grabNow=kind===binding.grab;
+                  if(grabNow)gesture.grabRelease=0;
+                  else if(gesture.grab&&!gesture.grabRelease)gesture.grabRelease=now;
+                  const grab=grabNow||(!pinchGrab&&gesture.grab&&now-gesture.grabRelease<100);
+                  const action=grab?'grab':kind===binding.scatter?'scatter':kind===binding.gather?'gather':kind===binding.rotate?'rotate':'neutral';
+                  cursor.classList.toggle('pinching',grab);
+                  const wasGrab=gesture.grab;
                   gesture.rotating=false;
-                  if(pinch&&!wasPinch){
+                  if(grab&&!wasGrab){
                     gesture.startX=x;gesture.startY=y;gesture.travel=0;gesture.startTime=now;gesture.pinchDone=false;
                     gesture.target=STATE.mode==='TREE'?null:handPhotoAt(x/window.innerWidth*2-1,1-y/window.innerHeight*2);
                     if(!gesture.target&&STATE.mode!=='FOCUS'&&gesture.hover&&now-gesture.hoverTime<200)gesture.target=gesture.hover;
                     gesture.mode=STATE.mode;gesture.focus=STATE.focusTarget;
                   }
-                  if(pinch)gesture.travel=Math.max(gesture.travel,Math.hypot(x-gesture.startX,y-gesture.startY));
-                  if(pinch&&!gesture.pinchDone&&now-gesture.startTime>=100&&now>gesture.cooldown){
+                  if(grab)gesture.travel=Math.max(gesture.travel,Math.hypot(x-gesture.startX,y-gesture.startY));
+                  if(grab&&!gesture.pinchDone&&now-gesture.startTime>=100&&now>gesture.cooldown){
                     if(gesture.mode===STATE.mode&&gesture.focus===STATE.focusTarget)handPhotoTap(gesture.target);
-                    gesture.pinchDone=true;gesture.cooldown=now+220;gesture.protectUntil=now+900;
+                    gesture.pinchDone=true;gesture.cooldown=now+220;if(pinchGrab)gesture.protectUntil=now+900;
                   }
-                  if(!pinch&&wasPinch){
+                  if(!grab&&wasGrab){
                     gesture.target=null;gesture.lastX=null;gesture.lastY=null;
-                    gesture.pinchDone=false;gesture.protectUntil=now+900;
+                    gesture.pinchDone=false;if(pinchGrab)gesture.protectUntil=now+900;
                   }
-                  if(kind!==gesture.candidate){gesture.candidate=kind;gesture.since=now;gesture.done=false;gesture.lastX=null;gesture.lastY=null;}
+                  if(action!==gesture.candidate){gesture.candidate=action;gesture.since=now;gesture.done=false;gesture.lastX=null;gesture.lastY=null;}
                   const stable=now-gesture.since;
-                  if(!gesture.done&&now>gesture.cooldown&&((kind==='open'&&stable>=350)||(kind==='fist'&&stable>=500))){
-                    const mode=kind==='open'?'SCATTER':'TREE';if(STATE.mode!==mode)setMode(mode);gesture.done=true;gesture.cooldown=now+350;
+                  if(!gesture.done&&now>gesture.cooldown&&((action==='scatter'&&stable>=350)||(action==='gather'&&stable>=500))){
+                    const mode=action==='scatter'?'SCATTER':'TREE';if(STATE.mode!==mode)setMode(mode);gesture.done=true;gesture.cooldown=now+350;
                   }
-                  if(kind==='rotate'&&stable>=250&&now>gesture.cooldown){
+                  if(action==='rotate'&&stable>=250&&now>gesture.cooldown){
                     gesture.rotating=true;
                     if(gesture.lastX!==null){const dx=px-gesture.lastX,dy=py-gesture.lastY;if(Math.abs(dx)+Math.abs(dy)>2&&Math.abs(dx)<120&&Math.abs(dy)<120){rotateScene(dx*.7,dy*.7);lastHandMotion=now;}}
                     gesture.lastX=px;gesture.lastY=py;
                   }else{gesture.lastX=null;gesture.lastY=null;}
-                  const hover=pinch?gesture.target:STATE.mode==='TREE'?null:handPhotoAt(x/window.innerWidth*2-1,1-y/window.innerHeight*2);
-                  if(!pinch&&hover){gesture.hover=hover;gesture.hoverTime=now;}
-                  cursor.textContent=wand?'绘心':kind==='rotate'?'旋转':kind==='open'?'散开':kind==='fist'?'聚合':STATE.mode==='TREE'?'先张掌':hover?(hover===STATE.focusTarget?'下一张':'选照片'):STATE.mode==='FOCUS'?'返回星河':'选照片';
-                  gesture.pinch=pinch;
+                  const hover=grab?gesture.target:STATE.mode==='TREE'?null:handPhotoAt(x/window.innerWidth*2-1,1-y/window.innerHeight*2);
+                  if(!grab&&hover){gesture.hover=hover;gesture.hoverTime=now;}
+                  cursor.textContent=wand?'绘心':action==='rotate'?'旋转':action==='scatter'?'散开':action==='gather'?'聚合':STATE.mode==='TREE'?'先'+GESTURE_SHAPES[binding.scatter].short:hover?(hover===STATE.focusTarget?'下一张':'选照片'):STATE.mode==='FOCUS'?'返回星河':'选照片';
+                  gesture.pinch=pinch;gesture.grab=grab;
                 }
                 window.addEventListener('pagehide',()=>{cameraStream?.getTracks().forEach(t=>t.stop());cancelAnimationFrame(webcamFrame);handLandmarker?.close();handLandmarker=null;});
 
