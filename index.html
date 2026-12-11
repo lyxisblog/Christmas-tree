@@ -1407,7 +1407,7 @@
     <div id="webcam-wrapper">
       <canvas id="webcam-canvas" width="320" height="240"></canvas>
       <div id="camera-message">按需开启手势，避免启动卡顿</div>
-      <button id="enable-gestures" class="elegant-btn" style="position:absolute;bottom:12px;left:12px;right:12px;z-index:2" onclick="enableGestures()">开启摄像头手势</button>
+      <button id="enable-gestures" class="elegant-btn" style="position:absolute;bottom:12px;left:12px;right:12px;z-index:2" onclick="toggleGestures()">开启摄像头手势</button>
       <div id="cam-status"></div>
     </div>
     <video id="webcam-video" autoplay playsinline muted style="display: none"></video>
@@ -7977,12 +7977,38 @@ void main() {
                   c.addEventListener('lostpointercapture',()=>{pointer.active=false;c.classList.remove('dragging');});
                   window.addEventListener('blur',()=>{pointer.active=false;window.stopRotate();c.classList.remove('dragging');});
                 }
-                let cameraStream, webcamFrame=0;
+                let cameraStream, webcamFrame=0,gestureEnabled=false,gestureSession=0,cancelGestureLoad=null;
                 let gestureStarting=false;
-                window.enableGestures=async()=>{
-                  if(gestureStarting||handLandmarker)return;
-                  gestureStarting=true;const button=document.getElementById('enable-gestures');button.classList.add('hidden');
-                  try{await initMediaPipe();}finally{gestureStarting=false;if(!handLandmarker){button.textContent='重试开启手势';button.classList.remove('hidden');}}
+                function stopGestureResources() {
+                  handLandmarker?.close();handLandmarker=null;
+                  cancelGestureLoad?.();cancelGestureLoad=null;
+                  cameraStream?.getTracks().forEach(track=>track.stop());cameraStream=null;
+                  if(videoElement){videoElement.pause();videoElement.srcObject=null;}
+                  cancelAnimationFrame(webcamFrame);webcamFrame=0;
+                  document.getElementById('cam-status').classList.remove('active');
+                  const canvas=document.getElementById('webcam-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+                  resetHand();
+                }
+                window.toggleGestures=async()=>{
+                  const button=document.getElementById('enable-gestures');
+                  if(gestureEnabled||gestureStarting){
+                    gestureEnabled=false;gestureStarting=false;gestureSession++;
+                    stopGestureResources();cameraMessage('手势识别已关闭，摄像头已停止');
+                    button.textContent='开启摄像头手势';return;
+                  }
+                  gestureEnabled=true;gestureStarting=true;const session=++gestureSession;
+                  button.textContent='取消开启手势';
+                  try{await initMediaPipe(session);}
+                  finally{
+                    if(session===gestureSession){
+                      gestureStarting=false;
+                      if(handLandmarker)button.textContent='关闭手势识别（同时关闭摄像头）';
+                      else if(gestureEnabled){
+                        gestureEnabled=false;gestureSession++;stopGestureResources();
+                        button.textContent='重试开启手势';
+                      }
+                    }
+                  }
                 };
                 function cameraMessage(text) { const el=document.getElementById('camera-message');el.textContent=text;el.classList.toggle('hidden',!text); }
                 function cameraErrorMessage(error) {
@@ -8000,48 +8026,62 @@ void main() {
                     return navigator.mediaDevices.getUserMedia({video:true,audio:false});
                   }
                 }
-                async function initMediaPipe() {
+                async function initMediaPipe(session) {
                   videoElement=document.getElementById('webcam-video');
                   if(window.isSecureContext===false){cameraMessage('摄像头需要安全来源\n请通过 HTTPS 网址打开此页面后重试');return;}
                   if(!navigator.mediaDevices?.getUserMedia){cameraMessage('当前浏览器未开放摄像头接口\n请使用 HTTPS 页面，并在支持摄像头的浏览器中打开');return;}
                   try {
                     const hasLiveCamera=cameraStream?.getVideoTracks().some(track=>track.readyState==='live');
-                    if(!hasLiveCamera)cameraStream=await requestCameraStream();
+                    if(!hasLiveCamera){
+                      const stream=await requestCameraStream();
+                      if(session!==gestureSession||!gestureEnabled){stream.getTracks().forEach(track=>track.stop());return;}
+                      cameraStream=stream;
+                    }
                     videoElement.srcObject=cameraStream;await videoElement.play();
-                    cameraMessage('正在载入手势识别…');renderWebcamPreview();
-                  } catch(e) {cameraMessage(cameraErrorMessage(e));console.warn('Camera unavailable:',e);return;}
+                    if(session!==gestureSession||!gestureEnabled)return;
+                    cameraMessage('正在载入手势识别…');renderWebcamPreview(session);
+                  } catch(e) {if(session===gestureSession)cameraMessage(cameraErrorMessage(e));console.warn('Camera unavailable:',e);return;}
                   try {
-                    cameraMessage('正在下载手势识别组件…');
+                    if(session===gestureSession)cameraMessage('正在下载手势识别组件…');
                     let modelTimedOut=false,modelTimeoutId;
                     const modelLoad=(async()=>{
                       const {FilesetResolver,HandLandmarker}=await import('@mediapipe/tasks-vision');
                       const v=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm');
-                      cameraMessage('正在下载识别模型并初始化…首次加载可能需要一两分钟');
+                      if(session===gestureSession)cameraMessage('正在下载识别模型并初始化…首次加载可能需要一两分钟');
                       const options={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.6,minTrackingConfidence:.65};
                       try{return await HandLandmarker.createFromOptions(v,options);}
-                      catch(error){console.warn('GPU hand model initialization failed; retrying on CPU:',error);options.baseOptions.delegate='CPU';return HandLandmarker.createFromOptions(v,options);}
+                      catch(error){if(session!==gestureSession||!gestureEnabled)throw error;console.warn('GPU hand model initialization failed; retrying on CPU:',error);options.baseOptions.delegate='CPU';return HandLandmarker.createFromOptions(v,options);}
                     })();
                     const timeout=new Promise((_,reject)=>{modelTimeoutId=setTimeout(()=>{modelTimedOut=true;reject(new Error('Hand model load timed out after 180 seconds'));},180000);});
+                    let cancelLoad;
+                    const cancelled=new Promise(resolve=>{cancelLoad=()=>resolve(null);cancelGestureLoad=cancelLoad;});
                     try {
-                      handLandmarker=await Promise.race([modelLoad.then(task=>{if(modelTimedOut){task.close();return null;}return task;}),timeout]);
-                    } finally {clearTimeout(modelTimeoutId);}
-                    cameraMessage('');predictWebcam();
+                      const task=await Promise.race([modelLoad.then(task=>{
+                        if(modelTimedOut||session!==gestureSession||!gestureEnabled){task?.close();return null;}
+                        return task;
+                      }),timeout,cancelled]);
+                      if(session!==gestureSession||!gestureEnabled){task?.close();return;}
+                      handLandmarker=task;
+                    } finally {clearTimeout(modelTimeoutId);if(cancelGestureLoad===cancelLoad)cancelGestureLoad=null;}
+                    if(!handLandmarker||session!==gestureSession||!gestureEnabled)return;
+                    cameraMessage('');predictWebcam(session);
                   } catch(e) {
-                    cameraMessage(e.message==='Hand model load timed out after 180 seconds'?'手势模型加载超时（3分钟）\n请检查网络连接后重试':`手势模型加载失败：${e.message||'网络连接异常'}\n请检查网络后重试`);
+                    if(session===gestureSession)cameraMessage(e.message==='Hand model load timed out after 180 seconds'?'手势模型加载超时（3分钟）\n请检查网络连接后重试':`手势模型加载失败：${e.message||'网络连接异常'}\n请检查网络后重试`);
                     console.warn('Hand tracking unavailable:',e);
                   }
                 }
-                function renderWebcamPreview() {
+                function renderWebcamPreview(session) {
                   if(webcamFrame)return;
                   const c=document.getElementById('webcam-canvas'),x=c.getContext('2d');let last=0;
                   function draw(now) {
+                    if(session!==gestureSession||!gestureEnabled){webcamFrame=0;return;}
                     if(!document.hidden&&STATE.cameraVisible&&now-last>66&&videoElement.readyState>=2){x.drawImage(videoElement,0,0,c.width,c.height);last=now;}
                     webcamFrame=requestAnimationFrame(draw);
                   }webcamFrame=requestAnimationFrame(draw);
                 }
                 let lvt=-1,lastPrediction=0;
-                function predictWebcam(now=0) {
-                  if(!handLandmarker)return;
+                function predictWebcam(session,now=0) {
+                  if(session!==gestureSession||!gestureEnabled||!handLandmarker)return;
                   if(!document.hidden&&now-lastPrediction>66&&videoElement.readyState>=2&&videoElement.videoWidth>0&&videoElement.videoHeight>0&&!videoElement.paused&&videoElement.currentTime!==lvt) {
                     lvt=videoElement.currentTime;lastPrediction=now;
                     try {
@@ -8049,7 +8089,7 @@ void main() {
                       document.getElementById('cam-status').classList.toggle('active',r.landmarks.length>0);
                     } catch(e) {resetHand();cameraMessage('手势识别已暂停\n鼠标与键盘不受影响');console.warn('Hand inference stopped:',e);return;}
                   }
-                  requestAnimationFrame(predictWebcam);
+                  requestAnimationFrame(time=>predictWebcam(session,time));
                 }
                 const gesture={pinch:false,grab:false,grabRelease:0,lastX:null,lastY:null,travel:0,startTime:0,cooldown:0,candidate:'neutral',since:0,done:false,rotating:false,target:null,mode:null,focus:null,startX:0,startY:0,pinchDone:false,releaseSince:0,protectUntil:0,hover:null,hoverTime:0,wandSince:null};
                 const wandNdc=new THREE.Vector2(),wandForward=new THREE.Vector3(),wandCameraPosition=new THREE.Vector3(),wandPlanePoint=new THREE.Vector3(),wandToPlane=new THREE.Vector3(),wandLocalTarget=new THREE.Vector3();
@@ -8184,7 +8224,7 @@ void main() {
                   cursor.textContent=wand?'绘心':action==='rotate'?'旋转':action==='scatter'?'散开':action==='gather'?'聚合':STATE.mode==='TREE'?'先'+GESTURE_SHAPES[binding.scatter].short:hover?(hover===STATE.focusTarget?'下一张':'选照片'):STATE.mode==='FOCUS'?'返回星河':'选照片';
                   gesture.pinch=pinch;gesture.grab=grab;
                 }
-                window.addEventListener('pagehide',()=>{cameraStream?.getTracks().forEach(t=>t.stop());cancelAnimationFrame(webcamFrame);handLandmarker?.close();handLandmarker=null;});
+                window.addEventListener('pagehide',()=>{gestureEnabled=false;gestureStarting=false;gestureSession++;stopGestureResources();});
 
               window.setupEvents=()=>{
                   setupPointerInteraction();
